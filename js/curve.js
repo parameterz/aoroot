@@ -95,7 +95,7 @@ export function modelSeries(registry, state, site, axis = "ht", opts = {}) {
         pts.push({ x, pred: r.pred, uln: r.uln, extrap: r.extrapolated.length > 0 });
       }
       out.push({ ref, model: kind, key: `${ref.id}.${method}`, method, style: styleOf(method), refIndex,
-        label: `${refShort(ref)} ${methodText(method)}`, sub: scalingOf(kind), pts });
+        label: `${refShort(ref).split(" ")[0]} ${methodText(method)}`, sub: scalingOf(kind), pts });
     }
   });
   return out;

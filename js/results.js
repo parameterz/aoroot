@@ -188,7 +188,9 @@ function render() {
     // The curves (every model against height, age or weight) live on explore.html now;
     // here, one link that carries the patient and this site. The sheet keeps one reference's curve.
     for (const id of Object.keys(refsHere)) Object.assign(refsHere[id], sheetSeries(registry, state, site, curveView.axis, id));
-    const exploreHref = `explore.html${esc(encodeHash({ ...state, view: { ...view, sel: null, site } }))}`;
+    // Obese or underweight: open on the weight axis, where BSA-based limits part ways.
+    const bodyAxis = view.curve === "ht" && (bmiNote(cov.bmi).obese || bmiNote(cov.bmi).underweight) ? "wt" : view.curve;
+    const exploreHref = `explore.html${esc(encodeHash({ ...state, view: { ...view, sel: null, site, curve: bodyAxis } }))}`;
     main.insertAdjacentHTML("beforeend", `
       <a class="card explore-link" href="${exploreHref}">
         <span class="card-head"><h3>Patient on the curve <span aria-hidden="true">→</span></h3>

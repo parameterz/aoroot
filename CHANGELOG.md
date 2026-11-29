@@ -17,6 +17,41 @@ clinical calculator:
 Each reference also keeps its own history in its registry file
 (`registry/*.js`); entries here name the reference version a release includes.
 
+## [1.5.0] - 2026-11-29
+
+### Added
+
+- **Explore page** (`explore.html`): "why do the references disagree?" One site,
+  one full-width chart of every model that applies to the patient, swept across
+  height, age or **weight** with the rest of the patient held (issues #10, #11, #12).
+  - One line per model, not per reference: color = reference, stroke = method
+    (solid equation, dashed ratio, dotted no body size), labeled at the line end.
+  - Lines: upper limit (default) · predicted · both.
+  - Quick looks: ASE 2015 (default) · height only · uses age · equations ·
+    ratios · everything; model chips grouped by reference fine-tune it.
+  - Weight axis: BMI markers along the top at the patient's height.
+  - Readout under the chart: every shown model's predicted value and upper limit
+    at the patient (or anywhere you drag or tap), and how many call the
+    measurement above normal.
+  - Every setting is in the link (`site`, `curve`, `cl`, `look`, `cr`), so a
+    link or poster QR code opens an exact chart. Copy link button.
+  - Axis limits stay inside the adult human range (NHANES 1st–99th percentiles
+    of height, and of BMI at the patient's height), widened to include the patient.
+    **Placeholder values until the NHANES numbers are in.**
+- Details sheet: the reference's curve gains **vs weight** (its weight-using
+  equation, else its ratio).
+
+### Changed
+
+- Results: the collapsed "Patient on the curve" card is replaced by a link to
+  the explore page carrying the patient and site; with BMI ≥ 30 or < 18.5 it
+  opens on the weight axis.
+- Reference colors: a 9-color set, one per reference, checked for color-vision
+  separation in light and dark themes (WASE, MATEAR and Yao no longer draw in
+  black).
+
+No result changes: every model's numbers are as in 1.4.0.
+
 ## [1.4.0] - 2026-11-20
 
 ### Added
