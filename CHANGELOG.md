@@ -37,7 +37,8 @@ Each reference also keeps its own history in its registry file
     link or poster QR code opens an exact chart. Copy link button.
   - Axis limits stay inside the adult human range (NHANES 1st–99th percentiles
     of height, and of BMI at the patient's height), widened to include the patient.
-    **Placeholder values until the NHANES numbers are in.**
+    Values: NHANES 2021–2023, exam-weighted (heights 145–177 cm women,
+    156–192 cm men; BMI 17.5–54.2 women, 17.9–48.9 men).
 - Details sheet: the reference's curve gains **vs weight** (its weight-using
   equation, else its ratio).
 
