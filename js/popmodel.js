@@ -80,6 +80,27 @@ export function summarize(rows, a, b, thr) {
   };
 }
 
+/**
+ * Does a cloud collapse onto lines? Checks the points themselves, not the model's formula,
+ * so any model (or A − B) that depends on nothing but the x-axis variable is caught.
+ * @param pts [{ x, y }]
+ * @returns {{ kind: "flat", value } | { kind: "steps", n } | { kind: "curve" } | null}
+ */
+export function collapse(pts) {
+  if (pts.length < 10) return null;
+  const ys = new Set(pts.map((p) => Math.round(p.y * 100)));
+  if (ys.size === 1) return { kind: "flat", value: pts[0].y };
+  if (ys.size <= 8) return { kind: "steps", n: ys.size };
+  const byX = new Map();
+  for (const p of pts) {
+    const k = Math.round(p.x * 10);
+    const r = byX.get(k);
+    if (!r) byX.set(k, { lo: p.y, hi: p.y }); else { r.lo = Math.min(r.lo, p.y); r.hi = Math.max(r.hi, p.y); }
+  }
+  const spread = Math.max(...[...byX.values()].map((r) => r.hi - r.lo));
+  return byX.size < pts.length && spread < 0.05 ? { kind: "curve" } : null;
+}
+
 /** x value of a body on an axis. */
 export const X_OF = { wt: (b) => b.weight_kg, bmi: (b) => b.bmi, ht: (b) => b.height_cm };
 export const X_LABEL = { wt: "Weight (kg)", bmi: "BMI (kg/m²)", ht: "Height (cm)" };

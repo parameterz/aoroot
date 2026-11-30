@@ -36,6 +36,12 @@ Each reference also keeps its own history in its registry file
     measured diameter.
   - "Read values on the chart" switch, as on explore: one person's body and
     limits under the pointer.
+  - Hints when a cloud collapses onto lines because a model (or A − B) depends
+    only on what's on the x-axis: absolute limits (one flat line, or one per
+    age group), height-only models against height. Detected from the dots, so
+    any future model that behaves this way is covered too.
+  - Color means the role, not the reference: A orange, B blue, so any pair
+    contrasts (validated for color-vision deficiency in both themes).
   - Every setting in the link (`site`, `pop`, `px`, `pv`, `ma`, `mb`, `thr`, `ro`).
 - Explore: a "This patient among US adults" link to the population page.
 - `data/nhanes_sample.json` (from `analysis/04_export_sample.R` on the

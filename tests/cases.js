@@ -11,7 +11,7 @@ import { scalingOf, adjustsFor, refClause, buildReport, authorYear, defaultRepor
 import { encodeHash, decodeHash, defaultState, checkMeasurement, convFromCode, picksFor, toggleFilter } from "../lib/state.js";
 import { modelSeries, sheetSeries, methodOf, inLook, crFor, crPicks, sweepRange, bmiMarks } from "../js/curve.js";
 import { bmiNote } from "../lib/body.js";
-import { bodies, scorePopulation, summarize, differences, bmiClassOf, quantile, DEFAULT_A, DEFAULT_B } from "../js/popmodel.js";
+import { bodies, scorePopulation, summarize, differences, bmiClassOf, quantile, collapse, DEFAULT_A, DEFAULT_B } from "../js/popmodel.js";
 
 const TOL = { pred: 0.001, z: 0.01, pctPred: 0.1, uln: 0.01, lln: 0.01, covariates: 0.001 };
 
@@ -380,6 +380,12 @@ export function runAll(opts = {}) {
     check("pop: agree + A higher + B higher = 100%", Math.abs(sm.all.agree + sm.all.aHigher + sm.all.bHigher - 100) < 1e-9);
     check("pop: BMI classes", bmiClassOf(18.4) === 0 && bmiClassOf(18.5) === 1 && bmiClassOf(29.99) === 2 && bmiClassOf(40) === 5);
     check("pop: by-BMI shares add to 100", Math.abs(sm.byBmi.reduce((a, c) => a + (c.share ?? 0), 0) - 100) < 1e-9);
+    const line = Array.from({ length: 20 }, (_, i) => ({ x: 150 + (i % 10), y: 0.2 * (150 + (i % 10)) }));
+    check("pop: collapse spots flat, steps, a curve, and a real cloud",
+      collapse(line.map((q) => ({ ...q, y: 34.8 })))?.kind === "flat" &&
+      collapse(line.map((q, i) => ({ ...q, y: i % 3 ? 33 : 35 })))?.kind === "steps" &&
+      collapse(line)?.kind === "curve" &&
+      collapse(line.map((q, i) => ({ ...q, y: q.y + (i % 7) * 0.3 }))) === null);
     check("pop: quantile", quantile([1, 2, 3, 4, 5], 0.5) === 3 && quantile([1, 2], 0.25) === 1.25);
     // Population-page view settings in the hash.
     const h = decodeHash("#pop=m&px=bmi&pv=diff&ma=patel2022.bsar&mb=patel2022.ht&thr=5&site=sov");

@@ -11,7 +11,7 @@ import { SITE_NAMES, fmtObserved } from "../lib/describe.js";
 import { covariates } from "../lib/covariates.js";
 import { drawPopChart } from "./cards.js";
 import { modelSeries, styleOf } from "./curve.js";
-import { bodies, scorePopulation, summarize, X_OF, X_LABEL, quantile, DEFAULT_A, DEFAULT_B } from "./popmodel.js";
+import { bodies, scorePopulation, summarize, collapse, X_OF, X_LABEL, quantile, DEFAULT_A, DEFAULT_B } from "./popmodel.js";
 import { VERSION } from "../lib/version.js";
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -170,6 +170,17 @@ function render() {
   const legend = v.pv === "diff"
     ? `<span><i class="shape c role-a"></i> A ≥ ${thr} mm above B</span><span><i class="shape c role-b"></i> B ≥ ${thr} mm above A</span><span><i class="shape c neutral"></i> within ${thr} mm</span>`
     : `<span><i class="shape c role-a"></i> A: ${esc(mA.label)}</span><span><i class="shape s role-b"></i> B: ${esc(mB.label)}</span>`;
+  // Hints when a cloud collapses onto lines (its limit depends only on what's on the x-axis).
+  const axisWord = X_LABEL[axis].replace(/ \(.*/, "").toLowerCase();
+  const hidden = curves.length ? " (under the patient's line)" : "";
+  const hintFor = (name, c) => !c ? "" :
+    c.kind === "flat" ? `${name} gives every ${sex === "male" ? "man" : "woman"} the same limit, ${fmt1(c.value)} mm, so its dots all sit on one flat line${hidden}.` :
+    c.kind === "steps" ? `${name} gives only ${c.n} different limits (one per age group), so its dots sit on ${c.n} flat lines.` :
+    `${name} depends only on ${axisWord} here, so ${name === "A − B" ? "every dot falls" : "its dots fall"} on a single line${hidden}.`;
+  const hints = v.pv === "diff"
+    ? [hintFor("A − B", collapse(pts))].filter(Boolean)
+    : [hintFor(`A (${mA.label})`, collapse(pts.filter((q) => q.shape === "c"))), hintFor(`B (${mB.label})`, collapse(pts.filter((q) => q.shape === "s")))].filter(Boolean);
+  document.getElementById("pophint").innerHTML = hints.map((h) => `<p>${esc(h)}</p>`).join("");
   document.getElementById("legend").innerHTML = legend +
     (curves.length ? `<span class="small muted">lines: this patient${v.pv === "diff" ? "'s A − B" : "'s two models"} across ${X_LABEL[axis].replace(/ \(.*/, "").toLowerCase()}</span>` : "") +
     (offAxis ? `<span class="small muted">${offAxis} dot${offAxis > 1 ? "s" : ""} beyond the axes not drawn (still counted)</span>` : "");
