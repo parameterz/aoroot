@@ -205,8 +205,9 @@ function showTip(e) {
   const lab = (key) => models.find((m) => m.key === key)?.label ?? key;
   const ua = pt.row.vals[ka]?.uln, ub = pt.row.vals[kb]?.uln;
   tip.innerHTML = `<div class="tip-head">${b.age === 80 ? "80+" : b.age} y · ${b.height_cm} cm · ${b.weight_kg} kg · BMI ${b.bmi.toFixed(1)}</div>` +
-    `<div class="tip-row"><span>${esc(lab(ka))}</span><b>${fmt1(ua)}</b></div><div class="tip-row"><span>${esc(lab(kb))}</span><b>${fmt1(ub)}</b></div>` +
-    (ua != null && ub != null ? `<div class="tip-foot">A − B ${(ua - ub >= 0 ? "+" : "")}${(ua - ub).toFixed(1)} mm${pt.row.vals[ka]?.extrap || pt.row.vals[kb]?.extrap ? " · outside a study's range" : ""}</div>` : "");
+    `<div class="tip-row"><i class="shape c role-a" aria-hidden="true"></i><span>A · ${esc(lab(ka))}</span><b>${fmt1(ua)}</b></div>` +
+    `<div class="tip-row"><i class="shape s role-b" aria-hidden="true"></i><span>B · ${esc(lab(kb))}</span><b>${fmt1(ub)}</b></div>` +
+    (ua != null && ub != null ? `<div class="tip-foot">A − B ${(ua - ub >= 0 ? "+" : "")}${(ua - ub).toFixed(1)} mm${(() => { const xa = pt.row.vals[ka]?.extrap, xb = pt.row.vals[kb]?.extrap; return xa && xb ? " · outside both studies' ranges" : xa ? " · outside A's study range" : xb ? " · outside B's study range" : ""; })()}</div>` : "");
   tip.hidden = false;
   const wrap = tip.parentElement.getBoundingClientRect();
   const left = r.left - wrap.left + px / k, top = r.top - wrap.top + py / k;
