@@ -17,6 +17,37 @@ clinical calculator:
 Each reference also keeps its own history in its registry file
 (`registry/*.js`); entries here name the reference version a release includes.
 
+## [1.6.0] - 2026-11-30
+
+### Added
+
+- **Population page** (`population.html`): "The same references, a population
+  perspective" (issue #14). About 3,000 US adults from NHANES 2021–2023 (1,500
+  per sex, a sample drawn in proportion to the exam weights, so each dot stands
+  for the same share of US adults), each scored by every model with the site's
+  own engine, in the browser.
+  - Pick two models (default: ASE 2015 ÷BSA vs Devereux 2012 height equation)
+    and show both limits per person, or A − B with a threshold (1–5 mm).
+  - Against weight, BMI or height; women or men; any site.
+  - Summary under the chart: the share of adults whose two limits agree within
+    the threshold, and whose limits differ by at least the threshold in each
+    direction, overall and by BMI class.
+  - With a patient: their two models (or A − B) drawn across the cloud, and their
+    measured diameter.
+  - "Read values on the chart" switch, as on explore: one person's body and
+    limits under the pointer.
+  - Hints when a cloud collapses onto lines because a model (or A − B) depends
+    only on what's on the x-axis: absolute limits (one flat line, or one per
+    age group), height-only models against height. Detected from the dots, so
+    any future model that behaves this way is covered too.
+  - Color means the role, not the reference: A orange, B blue, so any pair
+    contrasts (validated for color-vision deficiency in both themes).
+  - Every setting in the link (`site`, `pop`, `px`, `pv`, `ma`, `mb`, `thr`, `ro`).
+- Explore: a "This patient among US adults" link to the population page.
+- `data/nhanes_sample.json` (from `analysis/04_export_sample.R` on the
+  `analysis` branch) and `js/popmodel.js` (scoring, no DOM; tested in Node,
+  including a pass over the whole sample).
+
 ## [1.5.0] - 2026-11-29
 
 ### Added

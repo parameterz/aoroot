@@ -793,3 +793,26 @@ links and poster QR codes.
   limit is stated (labeled "outside the study cohort"); an NHANES population
   view (one dot per US adult, that person's upper limit by one method);
   what-if sliders.
+
+## Population page (v1.6.0, branch `population-page`)
+
+Results: what does this patient have? Explore: this patient through every
+reference. **Population: all of us through one or two references** — how often,
+and for whom, the choice of reference changes the answer.
+
+- **Data:** `data/nhanes_sample.json`, 1,500 adults per sex, systematic PPS by
+  NHANES exam weight (`analysis/04_export_sample.R`), bodies only. Self-weighting,
+  so plain counts are population estimates. Repeated rows (correct under PPS) are
+  nudged a few pixels apart in the chart.
+- **Scoring:** `js/popmodel.js` scores every person with every model at the site
+  using `modelsForSite`/`applyChoices`/`score`, keyed `<ref>.<method>` like
+  explore. Cached per site, sex, convention and picks, so switching models,
+  axis, view or threshold costs nothing.
+- **Views:** both limits (A circles, B squares, colored by reference) or A − B
+  with ±threshold lines; colored past the threshold.
+- **Numbers never rely on the picture:** summary sentence plus a BMI-class table.
+- **Patient overlay** when the patient's sex matches the cloud: their A and B
+  curves across the axis (or their A − B curve) and their measured diameter.
+- **Next:** the diameter view (a fixed diameter, each dot colored by whether A
+  and B agree on dilated/normal; the patient's measured diameter as the default),
+  and the height × BMI heatmap.

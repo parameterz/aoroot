@@ -469,3 +469,39 @@ button.linkbtn:hover { text-decoration: underline; }
 
 /* keep a value and its unit on one line (e.g. "41 mm" in the site headings) */
 .nowrap { white-space: nowrap; }
+
+/* Population page. Color = role, not reference: A orange, B blue (validated pair, both themes). */
+:root { --pa: #c4501a; --pb: #1f5fa6; }
+@media (prefers-color-scheme: dark) { :root { --pa: #e8763c; --pb: #5f9be0; } }
+.role-a { color: var(--pa); } .role-b { color: var(--pb); }
+svg.pop g.dots path { fill: currentColor; stroke: none; }
+svg.pop g.dots.ma path, svg.pop g.dots.mb path { opacity: .42; }
+svg.pop g.dots.neutral { color: var(--rule); } svg.pop g.dots.neutral path { opacity: .55; }
+svg.pop g.dots.hi path { opacity: .75; }
+svg.pop line.zero { stroke: var(--ink); stroke-width: 1; opacity: .6; }
+svg.pop line.thr { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 5 4; opacity: .55; }
+svg.pop g.popcurve .halo { fill: none; stroke: var(--surface); stroke-width: 6; stroke-linecap: round; }
+svg.pop g.popcurve .ln { stroke-width: 2.6; }
+svg.pop g.popcurve.ink { color: var(--ink); }
+svg.pop circle.popsel { fill: none; stroke: var(--accent); stroke-width: 2; }
+.poplegend { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; margin-top: 8px; }
+.poplegend span { display: inline-flex; align-items: center; gap: 6px; }
+i.shape, span.shape { display: inline-block; width: 10px; height: 10px; background: currentColor; flex: none; vertical-align: middle; }
+i.shape.c, span.shape.c { border-radius: 50%; }
+i.shape.neutral { color: var(--rule); }
+.controls .models { flex-basis: 100%; gap: 8px 16px; }
+.msel { display: inline-flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.msel .ctl-lbl { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.msel select { width: auto; }
+.msel select, .controls select { font: inherit; font-size: 14px; max-width: 15em; }
+.popnote { margin: 14px 2px 0; max-width: 80ch; }
+/* On the population page blue means model B, so the patient's dot and label wear ink. */
+svg.pop .g-dot { color: var(--ink); }
+svg.pop text.pt { fill: var(--ink); }
+@media (max-width: 600px) {
+  table.popt { font-size: 12px; }
+  table.popt th, table.popt td { padding: 6px 3px; }
+  table.popt th { letter-spacing: 0; font-size: 10px; white-space: normal; vertical-align: bottom; }
+  table.popt td { font-size: 11.5px; }
+}
+.pophint p { margin: 6px 0 0; padding-left: 10px; border-left: 2px solid var(--rule); color: var(--muted); max-width: 80ch; }
