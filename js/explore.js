@@ -26,7 +26,7 @@ const LOOK_TITLE = {
 };
 const LINES_TEXT = { uln: "upper limit", pred: "predicted", both: "both" };
 
-let state, chart = null, series = [], shown = [], readX = null;
+let state, chart = null, series = [], shown = [];
 
 function setView(mutate) {
   mutate(state.view);
@@ -85,6 +85,8 @@ function render() {
     `<div class="ctl"><span class="ctl-lbl">Against</span>${seg("curve", [["ht", "height"], ["age", "age"], ["wt", "weight"]], axis,
       p.weight_kg == null ? { wt: "Enter a weight to sweep weight" } : {})}</div>` +
     `<div class="ctl"><span class="ctl-lbl">Lines</span>${seg("cl", Object.entries(LINES_TEXT), view.cl)}</div>` +
+    `<div class="ctl"><button type="button" class="pf" id="roToggle" aria-pressed="${!!view.ro}"
+      title="Show each line's value where you hover or drag on the chart">read values on the chart</button></div>` +
     `<div class="ctl looks"><span class="ctl-lbl">Quick look</span>${LOOKS.map((k) =>
       `<button type="button" class="pf" data-look="${k}" title="${esc(LOOK_TITLE[k])}" aria-pressed="${!view.cr && view.look === k}">${LOOK_TEXT[k]}</button>`).join("")}` +
     `${view.cr ? `<span class="small muted">picked by hand</span>` : ""}</div>`;
@@ -106,7 +108,8 @@ function render() {
     fmtY: (v) => (units === "cm" ? (v / 10).toFixed(1) : `${v}`),
     marks: axis === "wt" ? bmiMarks(p.height_cm, [min, max]) : [],
   });
-  readX = px;
+  hideTip();
+  svgEl.classList.toggle("reading", !!view.ro);
   readout(axis, y, units);
 
   // Legend and model chips, grouped by reference.
@@ -135,46 +138,101 @@ function caption(axis, p) {
   return `Same ${p.weight_kg != null ? `${Math.round(p.weight_kg)} kg ` : ""}${who}, any height: absolute limits stay flat while size-adjusted limits rise.${p.weight_kg != null ? " Weight is held, so BMI falls left to right." : ""}`;
 }
 
-/** The numbers at one x (the patient's by default; drag or tap the chart to move it). */
+/** The table: always the patient's numbers. It never moves with the chart. */
 function readout(axis, y, units) {
   const box = document.getElementById("readout");
   const p = state.patient;
   if (!shown.length) { box.innerHTML = ""; return; }
-  const main = state.view.cl === "pred" ? "pred" : "uln";
-  const at = shown.map((s) => {
-    const pt = s.pts.filter(Boolean).reduce((a, b) => (Math.abs(b.x - readX) < Math.abs(a.x - readX) ? b : a));
-    return { s, pt };
-  }).filter(({ pt }) => Math.abs(pt.x - readX) <= 1);
-  const x = at[0]?.pt.x ?? readX;
-  const isPatient = Math.abs(x - p[AXIS_VAR[axis]]) < 0.51;
+  const x = p[AXIS_VAR[axis]];
+  const at = valuesAt(x);
   const where = axis === "wt" ? `${Math.round(x)} kg (BMI ${(x / (p.height_cm / 100) ** 2).toFixed(1)})`
-    : axis === "ht" ? `${Math.round(x)} cm` : `${x} years`;
-  at.sort((a, b) => (b.pt[main] ?? 0) - (a.pt[main] ?? 0));
+    : axis === "ht" ? `${Math.round(x * 10) / 10} cm` : `${x} years`;
   const ulns = at.map(({ pt }) => pt.uln).filter((v) => v != null);
   const above = ulns.filter((v) => y > v).length;
   const lead = ulns.length
     ? `Upper limits ${ulns.length > 1 ? `run from <b>${fmtLen(Math.min(...ulns), units)}</b> to <b>${fmtLen(Math.max(...ulns), units)}</b>` : `<b>${fmtLen(ulns[0], units)}</b>`}:
        ${fmtObserved(y, units)} is above ${above === ulns.length && ulns.length > 1 ? "all" : above} of ${ulns.length}.`
     : "";
-  box.innerHTML = `<div class="ro-head"><b>${isPatient ? "This patient" : "At"} ${esc(where)}</b>${isPatient ? "" : ` <button type="button" class="linkbtn" id="roBack">back to the patient</button>`}
-      <span class="small muted">drag or tap the chart to move</span></div>
+  box.innerHTML = `<div class="ro-head"><b>This patient, ${esc(where)}</b></div>
     <p class="ro-lead">${lead}</p>
     <div class="tablewrap"><table class="ro"><thead><tr><th>Model</th><th class="num">Predicted</th><th class="num">Upper limit</th><th class="ro-flag"></th></tr></thead><tbody>` +
     at.map(({ s, pt }) => `<tr class="${pt.extrap ? "extrap" : ""}"><td><i class="swl g-c${s.refIndex} ls-${s.style}" aria-hidden="true"></i> ${esc(s.label)}${pt.extrap ? ` <span class="flag">outside study</span>` : ""}</td>
       <td class="num">${num(pt.pred, units)}</td><td class="num">${num(pt.uln, units)}</td>
       <td>${pt.uln != null && y > pt.uln ? `<span class="flag">${fmtObserved(y, units)} above</span>` : ""}</td></tr>`).join("") +
     `</tbody></table></div><p class="small muted">${units}; ${state.view.cl === "pred" ? "sorted by predicted" : "sorted by upper limit"}.</p>`;
-  document.getElementById("roBack")?.addEventListener("click", () => { readX = p[AXIS_VAR[axis]]; moveCross(null); readout(axis, y, units); });
+}
+
+/** Each shown model's point at x (nearest sweep step), sorted by the line drawn. */
+function valuesAt(x) {
+  const main = state.view.cl === "pred" ? "pred" : "uln";
+  return shown.map((s) => {
+    const pts = s.pts.filter(Boolean);
+    if (!pts.length) return null;
+    const pt = pts.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
+    return Math.abs(pt.x - x) <= 1 ? { s, pt } : null;
+  }).filter(Boolean).sort((a, b) => (b.pt[main] ?? 0) - (a.pt[main] ?? 0));
 }
 
 const num = (mm, units) => fmtLen(mm, units).replace(/ (mm|cm)$/, "");
 
-function moveCross(px) {
+// ── Read values on the chart (ro=1): crosshair, dots and a small box while hovering or
+// dragging; gone on release, so a stray tap leaves nothing behind. Off by default, so a
+// teaching link opens with nothing over the lines.
+const svgEl = document.getElementById("chart");
+const tip = document.getElementById("charttip");
+function hideTip() {
+  tip.hidden = true;
   if (!chart) return;
-  if (px == null) { chart.cross.setAttribute("visibility", "hidden"); return; }
-  chart.cross.setAttribute("x1", px); chart.cross.setAttribute("x2", px);
-  chart.cross.setAttribute("visibility", "visible");
+  chart.cross.setAttribute("visibility", "hidden");
+  svgEl.querySelector("g.tipdots")?.remove();
 }
+function showTip(e) {
+  if (!chart || !state.view.ro || !shown.length) return;
+  const r = svgEl.getBoundingClientRect();
+  const k = chart.W / r.width;
+  const px = (e.clientX - r.left) * k;
+  if (px < chart.plot.l || px > chart.plot.r) { hideTip(); return; }
+  const p = state.patient;
+  const axis = state.view.curve === "wt" && p.weight_kg == null ? "ht" : state.view.curve;
+  const step = axis === "age" ? 0.5 : 1;
+  const x = Math.round(chart.Xinv(px) / step) * step;
+  const at = valuesAt(x);
+  const keys = state.view.cl === "both" ? ["pred", "uln"] : [state.view.cl];
+  const units = state.view.units;
+  // Crosshair and a dot where each line crosses it.
+  const cx = chart.X(x);
+  chart.cross.setAttribute("x1", cx); chart.cross.setAttribute("x2", cx);
+  chart.cross.setAttribute("visibility", "visible");
+  svgEl.querySelector("g.tipdots")?.remove();
+  const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  g.setAttribute("class", "tipdots");
+  for (const { s, pt } of at) for (const key of keys) {
+    if (pt[key] == null) continue;
+    const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    c.setAttribute("cx", cx); c.setAttribute("cy", chart.Y(pt[key])); c.setAttribute("r", key === "pred" && keys.length > 1 ? 2.5 : 4);
+    c.setAttribute("class", `g-c${s.refIndex}`);
+    g.appendChild(c);
+  }
+  svgEl.appendChild(g);
+  // The box: on the side of the crosshair with more room, at the top of the plot.
+  const where = axis === "wt" ? `${Math.round(x)} kg · BMI ${(x / (p.height_cm / 100) ** 2).toFixed(1)}`
+    : axis === "ht" ? `${Math.round(x)} cm` : `${x} y`;
+  const main = state.view.cl === "pred" ? "pred" : "uln";
+  tip.innerHTML = `<div class="tip-head">${esc(where)}</div>` + at.map(({ s, pt }) =>
+    `<div class="tip-row${pt.extrap ? " extrap" : ""}"><i class="swl g-c${s.refIndex} ls-${s.style}"></i><span>${esc(s.label)}</span><b>${num(pt[main], units)}</b></div>`).join("") +
+    `<div class="tip-foot">${main === "uln" ? "upper limit" : "predicted"}, ${units}</div>`;
+  tip.hidden = false;
+  const wrap = tip.parentElement.getBoundingClientRect();
+  const cxPx = r.left - wrap.left + cx / k;
+  const right = cx < (chart.plot.l + chart.plot.r) / 2;
+  tip.style.top = `${r.top - wrap.top + chart.plot.t / k + 4}px`;
+  tip.style.left = right ? `${cxPx + 12}px` : "";
+  tip.style.right = right ? "" : `${wrap.width - cxPx + 12}px`;
+}
+svgEl.addEventListener("pointerdown", (e) => { if (state.view.ro) { showTip(e); svgEl.setPointerCapture?.(e.pointerId); } });
+svgEl.addEventListener("pointermove", (e) => { if (state.view.ro && (e.pointerType === "mouse" || e.buttons)) showTip(e); });
+for (const ev of ["pointerup", "pointercancel"]) svgEl.addEventListener(ev, (e) => { if (e.pointerType !== "mouse") hideTip(); });
+svgEl.addEventListener("pointerleave", hideTip);
 
 // Wiring (delegated; the controls are rebuilt on every render).
 document.getElementById("controls").addEventListener("change", (e) => {
@@ -184,6 +242,7 @@ document.getElementById("controls").addEventListener("change", (e) => {
   if (t.name === "cl") setView((v) => { v.cl = t.value; });
 });
 document.getElementById("controls").addEventListener("click", (e) => {
+  if (e.target.closest("#roToggle")) { setView((v) => { v.ro = !v.ro; }); return; }
   const b = e.target.closest("button[data-look]");
   if (b) setView((v) => { v.look = b.dataset.look; v.cr = null; });
 });
@@ -205,22 +264,6 @@ document.getElementById("copylink").addEventListener("click", async () => {
   catch { msg.textContent = "Copy the address bar to share this view."; }
   setTimeout(() => (msg.textContent = ""), 2500);
 });
-
-// Crosshair readout: pointer anywhere over the plot.
-const svgEl = document.getElementById("chart");
-function onPoint(e) {
-  if (!chart) return;
-  const r = svgEl.getBoundingClientRect();
-  const px = ((e.clientX - r.left) * chart.W) / r.width;
-  if (px < chart.plot.l || px > chart.plot.r) return;
-  const axis = state.view.curve === "wt" && state.patient.weight_kg == null ? "ht" : state.view.curve;
-  const step = axis === "age" ? 0.5 : 1;
-  readX = Math.round(chart.Xinv(px) / step) * step;
-  moveCross(chart.X(readX));
-  readout(axis, state.y[SITES.filter((s) => state.y[s] != null).includes(state.view.site) ? state.view.site : SITES.find((s) => state.y[s] != null)], state.view.units);
-}
-svgEl.addEventListener("pointerdown", (e) => { onPoint(e); svgEl.setPointerCapture?.(e.pointerId); });
-svgEl.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" || e.buttons) onPoint(e); });
 
 window.addEventListener("hashchange", render);
 let lastW = window.innerWidth, resizeTimer;

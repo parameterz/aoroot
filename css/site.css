@@ -374,7 +374,18 @@ a.card.explore-link h3 { color: var(--accent); }
 .seg label:has(input:disabled) { opacity: .45; cursor: not-allowed; }
 .charthead h2 { margin: 0 0 2px; font-size: 22px; }
 .charthead .handnote { margin: 0; max-width: 70ch; }
-svg.curve.explore { touch-action: pan-y; cursor: crosshair; }
+svg.curve.explore { touch-action: pan-y; }
+svg.curve.explore.reading { cursor: crosshair; }
+.chartwrap { position: relative; }
+.charttip { position: absolute; z-index: 2; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--rule);
+  border-radius: 6px; padding: 6px 9px; font-size: 12.5px; box-shadow: 0 2px 8px rgb(0 0 0 / .12); max-width: min(62%, 260px); }
+.charttip .tip-head { font-weight: 600; margin-bottom: 3px; }
+.charttip .tip-row { display: grid; grid-template-columns: 22px 1fr auto; gap: 6px; align-items: center; line-height: 1.5; }
+.charttip .tip-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.charttip .tip-row b { font-family: var(--f-mono, monospace); font-weight: 500; }
+.charttip .tip-row.extrap { color: var(--muted); }
+.charttip .tip-foot { color: var(--muted); font-size: 11px; margin-top: 3px; }
+svg g.tipdots circle { fill: currentColor; stroke: var(--surface); stroke-width: 1.5; }
 svg .ln { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 svg .ls-ratio .ln { stroke-dasharray: 8 5; }
 svg .ls-abs .ln { stroke-dasharray: 1.5 5; stroke-width: 2.4; }

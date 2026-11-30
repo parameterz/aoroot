@@ -30,10 +30,13 @@ Each reference also keeps its own history in its registry file
   - Quick looks: ASE 2015 (default) · height only · uses age · equations ·
     ratios · everything; model chips grouped by reference fine-tune it.
   - Weight axis: BMI markers along the top at the patient's height.
-  - Readout under the chart: every shown model's predicted value and upper limit
-    at the patient (or anywhere you drag or tap), and how many call the
-    measurement above normal.
-  - Every setting is in the link (`site`, `curve`, `cl`, `look`, `cr`), so a
+  - Table under the chart: every shown model's predicted value and upper limit
+    at the patient, and how many call the measurement above normal. It always
+    shows the patient and never moves with the chart.
+  - "Read values on the chart" switch (`ro=1`), off by default: while hovering
+    or dragging, a crosshair, a dot on each line and a small box of values;
+    gone on release, so a stray tap leaves nothing behind.
+  - Every setting is in the link (`site`, `curve`, `cl`, `look`, `cr`, `ro`), so a
     link or poster QR code opens an exact chart. Copy link button.
   - Axis limits stay inside the adult human range (NHANES 1st–99th percentiles
     of height, and of BMI at the patient's height), widened to include the patient.

@@ -250,6 +250,9 @@ export function runAll() {
       check("hash: explore round trip", encodeHash(f.state) === "#sex=m&site=aao&cl=both&look=ratio&cr=patel2022.bsar" && f.state.view.site === "aao", encodeHash(f.state));
       const g = decodeHash("#sex=m&site=root&curve=bmi&cl=mean&look=best&cr=ok,Bad!,x.y.z");
       check("hash: bad explore values dropped and reported", g.errors.length === 6 && g.state.view.curve === "ht" && g.state.view.cr.join() === "ok", g.errors.join("; "));
+      const r = decodeHash("#sex=m&ro=1");
+      check("hash: ro=1 round trips; off by default", r.state.view.ro === true && encodeHash(r.state) === "#sex=m&ro=1" && decodeHash("#sex=m").state.view.ro === false);
+      check("hash: bad ro reported", decodeHash("#ro=yes").errors.length === 1);
       check("hash: empty cr is kept (nothing picked)", encodeHash(decodeHash("#cr=").state) === "#cr=");
     }
     const sh = decodeHash("#sex=m&sel=sov.muraru2014");

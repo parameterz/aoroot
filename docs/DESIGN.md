@@ -781,9 +781,13 @@ links and poster QR codes.
   hand picks override (`cr=<ref>` for all its models, `<ref>.<method>` for one).
 - **Lines:** `cl=uln|pred|both`, default ULN. In "both" the predicted line is
   thin and faint.
-- **Readout:** a table of every shown model at the patient's x (or wherever the
-  chart is tapped), with the spread of upper limits and how many the
-  measurement exceeds. The numbers never rely on the sketch alone.
+- **Table:** every shown model at the patient's x, with the spread of upper
+  limits and how many the measurement exceeds. Fixed to the patient: an
+  accidental tap must never change numbers someone reads later, possibly below
+  the fold.
+- **Read values on the chart** (`ro=1`, off by default): crosshair, dots and a
+  value box while hovering or dragging, gone on release. Off by default so a
+  teaching link opens with nothing over the lines while someone points at them.
 - **Next:** fading from each paper's reported cohort ranges where no validity
   limit is stated (labeled "outside the study cohort"); an NHANES population
   view (one dot per US adult, that person's upper limit by one method);
