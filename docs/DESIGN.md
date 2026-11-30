@@ -813,6 +813,13 @@ and for whom, the choice of reference changes the answer.
 - **Numbers never rely on the picture:** summary sentence plus a BMI-class table.
 - **Patient overlay** when the patient's sex matches the cloud: their A and B
   curves across the axis (or their A − B curve) and their measured diameter.
-- **Next:** the diameter view (a fixed diameter, each dot colored by whether A
-  and B agree on dilated/normal; the patient's measured diameter as the default),
-  and the height × BMI heatmap.
+- **Next:** see the roadmap below.
+
+## Roadmap
+
+Open work lives in GitHub issues; this list is the map, the issues hold the detail.
+
+- **Population page:** age axis (#16), diameter view: one diameter, every body (#17), height × BMI heatmap of A − B (#18).
+- **Explore:** fading by each paper's reported cohort range where no validity limit is stated (tabled; to be logged as an issue when taken up).
+- **Housekeeping:** registry-wide smoke test for the curve and population code; DESIGN.md file map and README line for explore and population pages.
+- **Later:** the API, with the site as its client (see the earlier sections).
