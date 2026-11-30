@@ -9,7 +9,7 @@ import { modelsForSite, applyChoices } from "../lib/conventions.js";
 import { THRESHOLDS, indexValue, diameterAt, appliesTo, crossoverHeight, cmrThreshold } from "../lib/thresholds.js";
 import { scalingOf, adjustsFor, refClause, buildReport, authorYear, defaultReportChips, shortLabel, indexedReportLine, componentsOf, passesFilter, ageBandText, isUnadjusted, unadjustedDisagreement, disagreementText, byAdjustment, showZ } from "../lib/describe.js";
 import { encodeHash, decodeHash, defaultState, checkMeasurement, convFromCode, picksFor, toggleFilter } from "../lib/state.js";
-import { curveSeries } from "../js/curve.js";
+import { modelSeries, sheetSeries, methodOf, inLook, crFor, crPicks, sweepRange, bmiMarks } from "../js/curve.js";
 import { bmiNote } from "../lib/body.js";
 
 const TOL = { pred: 0.001, z: 0.01, pctPred: 0.1, uln: 0.01, lln: 0.01, covariates: 0.001 };
@@ -199,14 +199,61 @@ export function runAll() {
       const st = defaultState();
       Object.assign(st.patient, { sex: "male", age: 50, height_cm: 175, weight_kg: 75 });
       st.y.sov = 38;
-      const ser = curveSeries(registry, st, "sov", "height_cm");
+      // Curves are per model: every model that applies, keyed <ref>.<method>.
+      const ser = modelSeries(registry, st, "sov", "ht");
       const ase = ser.filter((x) => x.ref.id === "lang2015");
-      const flat = ase.find((x) => x.unadj);
+      const flat = ase.find((x) => x.method === "abs");
       const ys = flat?.pts.filter(Boolean).map((q) => q.pred) ?? [];
-      check("curve: ASE has a BSA series and a flat unadjusted one",
-        ase.length === 2 && ase[0].unadj && ase[1].model.id === "sov-bsa" && flat?.key === "lang2015~unadj" && ys.length > 10 && ys.every((v) => Math.abs(v - 34) < 1e-9),
+      check("curve: ASE has a BSA-ratio series and a flat absolute one",
+        ase.map((x) => x.key).join(",") === "lang2015.bsar,lang2015.abs" && ys.length > 10 && ys.every((v) => Math.abs(v - 34) < 1e-9),
         ase.map((x) => x.key).join(","));
-      check("curve: WASE size-adjusted series stays height-based", ser.find((x) => x.ref.id === "patel2022" && !x.unadj)?.model.id === "sov-ht-41to65");
+      const wase = ser.filter((x) => x.ref.id === "patel2022").map((x) => x.method).sort().join(",");
+      check("curve: WASE draws all five of its models", wase === "abs,bsa,bsar,ht,htr", wase);
+      check("curve: sheet keeps WASE's height-based model", sheetSeries(registry, st, "sov", "ht", "patel2022").curve?.model.id === "sov-ht-41to65");
+      check("curve: sheet on the weight axis uses WASE's BSA equation", sheetSeries(registry, st, "sov", "wt", "patel2022").curve?.model.id === "sov-fig-bsa-41to65");
+      // Age axis: WASE's age groups join up into one line per method.
+      const byAge = modelSeries(registry, st, "sov", "age").find((x) => x.key === "patel2022.htr");
+      check("curve: WASE ÷ht spans every age group on the age axis", byAge.pts.filter(Boolean).length === byAge.pts.length, `${byAge.pts.filter(Boolean).length}/${byAge.pts.length}`);
+      // Issue #11: weight sweep with height, age and sex held.
+      const w = modelSeries(registry, st, "sov", "wt");
+      const uln = (key, kg) => w.find((x) => x.key === key).pts.find((q) => q && q.x === kg).uln;
+      const rise = (key) => uln(key, 120) - uln(key, 60);
+      check("curve: weight axis, ASE ÷BSA upper limit rises with weight", rise("lang2015.bsar") > 4, rise("lang2015.bsar").toFixed(2));
+      check("curve: weight axis, ASE absolute is flat", Math.abs(rise("lang2015.abs")) < 1e-9);
+      check("curve: weight axis, Devereux height model is flat", Math.abs(rise("devereux2012.ht")) < 1e-9);
+      check("curve: weight axis, Devereux BSA equation rises less than the ASE ratio", rise("devereux2012.bsa") > 0 && rise("devereux2012.bsa") < rise("lang2015.bsar"),
+        `${rise("devereux2012.bsa").toFixed(2)} vs ${rise("lang2015.bsar").toFixed(2)}`);
+      check("curve: weight axis, Mirea fades past BMI 30", (() => { const m = w.find((x) => x.ref.id === "mirea2013");
+        return !m || (m.pts.find((q) => q && q.x === 80).extrap === false && m.pts.find((q) => q && q.x === 100).extrap === true); })());
+      // Ranges: inside the human range, widened for the patient.
+      const r1 = sweepRange("wt", st.patient);
+      check("curve: weight range from BMI at the patient's height", r1.min < 60 && r1.max > 140, JSON.stringify(r1));
+      const r2 = sweepRange("ht", { ...st.patient, height_cm: 210 });
+      check("curve: height range widens to include the patient", r2.max >= 213, JSON.stringify(r2));
+      check("curve: BMI markers at 175 cm", bmiMarks(175, [40, 160]).map((m) => Math.round(m.x)).join(",") === "57,77,92,107,123");
+      // Quick looks and cr.
+      check("curve: look ase = ASE only", ser.filter((x) => inLook("ase", x)).every((x) => x.ref.id === "lang2015"));
+      check("curve: look ratio = ratios only", ser.filter((x) => inLook("ratio", x)).every((x) => x.method.endsWith("r")) && ser.some((x) => inLook("ratio", x)));
+      check("curve: look ht = height-only models", ser.filter((x) => inLook("ht", x)).every((x) => x.method === "ht" || x.method === "htr"));
+      check("curve: cr <ref> picks all its models", ser.filter((x) => crPicks(["patel2022"], x)).length === 5);
+      check("curve: cr <ref>.<method> picks one", ser.filter((x) => crPicks(["patel2022.bsar"], x)).length === 1);
+      const shown = new Set(["lang2015.bsar", "lang2015.abs", "patel2022.bsar"]);
+      check("curve: crFor collapses a whole reference", crFor(ser, shown).join(",") === "lang2015,patel2022.bsar", crFor(ser, shown).join(","));
+      check("curve: method codes", methodOf(get("yao2026", "sov-combined")[1]) === "htwt" && methodOf(get("campens2014", "sov-dubois")[1]) === "bsa");
+    }
+    // Explore-page view settings in the hash.
+    {
+      const e = decodeHash("#sex=f&age=55&ht=162&wt=110&sov=42&curve=wt&cl=uln&cr=devereux2012,lang2015,patel2022");
+      check("hash: poster link decodes", e.errors.length === 0 && e.state.view.curve === "wt" && e.state.view.cl === "uln" && e.state.view.cr.join() === "devereux2012,lang2015,patel2022", JSON.stringify(e.errors));
+      check("hash: explore defaults omitted", encodeHash(e.state) === "#sex=f&age=55&ht=162&wt=110&sov=42&curve=wt&cr=devereux2012,lang2015,patel2022", encodeHash(e.state));
+      const f = decodeHash("#sex=m&site=aao&cl=both&look=ratio&cr=patel2022.bsar");
+      check("hash: explore round trip", encodeHash(f.state) === "#sex=m&site=aao&cl=both&look=ratio&cr=patel2022.bsar" && f.state.view.site === "aao", encodeHash(f.state));
+      const g = decodeHash("#sex=m&site=root&curve=bmi&cl=mean&look=best&cr=ok,Bad!,x.y.z");
+      check("hash: bad explore values dropped and reported", g.errors.length === 6 && g.state.view.curve === "ht" && g.state.view.cr.join() === "ok", g.errors.join("; "));
+      const r = decodeHash("#sex=m&ro=1");
+      check("hash: ro=1 round trips; off by default", r.state.view.ro === true && encodeHash(r.state) === "#sex=m&ro=1" && decodeHash("#sex=m").state.view.ro === false);
+      check("hash: bad ro reported", decodeHash("#ro=yes").errors.length === 1);
+      check("hash: empty cr is kept (nothing picked)", encodeHash(decodeHash("#cr=").state) === "#cr=");
     }
     const sh = decodeHash("#sex=m&sel=sov.muraru2014");
     check("hash: selected reference round trip", sh.state.view.sel === "sov.muraru2014" && encodeHash(sh.state) === "#sex=m&sel=sov.muraru2014", encodeHash(sh.state));

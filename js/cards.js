@@ -369,3 +369,117 @@ export function drawThresholdCard(svg, { lines, envelope, patient, cross, xRange
   const right = X(patient.x) < (W - m.r) - 90;
   svg.appendChild(el("text", { x: X(patient.x) + (right ? 12 : -12), y: Y(patient.y) + 22, "text-anchor": right ? "start" : "end", class: "pt" }, patient.label));
 }
+
+/**
+ * Explore chart (explore.html): one line per model, color = reference, stroke = method
+ * (solid equation · dashed ratio · dotted no body size), faded outside the study's range,
+ * labeled at the right end. Returns the x scale so the page can add a crosshair readout.
+ *
+ * series:  [{ key, label, refIndex, style: "eq"|"ratio"|"abs", pts: [{ x, pred, uln, extrap } | null] }]
+ * patient: { x, y, label }        opts: { lines: "uln"|"pred"|"both", xLabel, fmtY, marks: [{ x, label }], height }
+ * @returns {{ X, Xinv, plot: { l, r, t, b }, W, H } | null}
+ */
+export function drawExploreChart(svg, series, patient, opts = {}) {
+  const lines = opts.lines ?? "uln";
+  const fmtY = opts.fmtY ?? ((v) => `${v}`);
+  const W = Math.max(300, Math.round(svg.getBoundingClientRect().width) || 760);
+  const narrow = W < 600;
+  const H = opts.height ?? (narrow ? 400 : 480);
+  const labeled = series.length <= (narrow ? 12 : 18);
+  const m = { l: narrow ? 38 : 56, r: labeled ? (narrow ? 112 : 136) : 16, t: opts.marks?.length ? 30 : 14, b: 46 };
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.replaceChildren();
+  const R = rough.svg(svg);
+  const keys = lines === "both" ? ["pred", "uln"] : [lines];
+  const main = lines === "pred" ? "pred" : "uln";
+
+  if (!series.length) {
+    svg.appendChild(el("text", { x: W / 2, y: H / 2, "text-anchor": "middle", class: "note" }, "nothing picked: choose a quick look or a model below"));
+    return null;
+  }
+  const xs = series.flatMap((s) => s.pts.filter(Boolean).map((p) => p.x));
+  const ys = series.flatMap((s) => s.pts.filter(Boolean).flatMap((p) => keys.map((k) => p[k]).filter((v) => v != null)));
+  ys.push(patient.y);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs);
+  const yStep = 5;
+  const y0 = Math.floor((Math.min(...ys) - 1) / yStep) * yStep, y1 = Math.ceil((Math.max(...ys) + 1) / yStep) * yStep;
+  const X = (v) => m.l + ((v - x0) / (x1 - x0)) * (W - m.l - m.r);
+  const Xinv = (px) => x0 + ((px - m.l) / (W - m.l - m.r)) * (x1 - x0);
+  const Y = (v) => H - m.b - ((v - y0) / (y1 - y0)) * (H - m.t - m.b);
+
+  // Axes and light grid.
+  for (let v = Math.ceil(y0 / yStep) * yStep; v <= y1; v += yStep) {
+    svg.appendChild(el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), class: "grid" }));
+    svg.appendChild(el("text", { x: m.l - 8, y: Y(v) + 5, "text-anchor": "end", class: "tick" }, fmtY(v)));
+  }
+  const span = x1 - x0;
+  const xStep = (span > 100 ? 20 : span > 50 ? 10 : 5) * (narrow && span > 30 ? 2 : 1);
+  for (let v = Math.ceil(x0 / xStep) * xStep; v <= x1; v += xStep)
+    svg.appendChild(el("text", { x: X(v), y: H - m.b + 20, "text-anchor": "middle", class: "tick" }, `${v}`));
+  put(svg, "g-rule", R.line(m.l, H - m.b, W - m.r, H - m.b, { stroke: "currentColor", strokeWidth: 1, roughness: 0.6, seed: 2 }));
+  put(svg, "g-rule", R.line(m.l, m.t, m.l, H - m.b, { stroke: "currentColor", strokeWidth: 1, roughness: 0.6, seed: 4 }));
+  svg.appendChild(el("text", { x: (m.l + W - m.r) / 2, y: H - 6, "text-anchor": "middle", class: "axis" }, opts.xLabel ?? ""));
+
+  // Markers along the top (BMI at the patient's height on the weight axis).
+  (opts.marks ?? []).forEach((mk, i) => {
+    svg.appendChild(el("line", { x1: X(mk.x), x2: X(mk.x), y1: m.t - 4, y2: H - m.b, class: "mark" }));
+    svg.appendChild(el("text", { x: X(mk.x), y: m.t - 9, "text-anchor": "middle", class: "marklbl" }, narrow && i ? mk.label.replace(/^BMI /, "") : mk.label));
+  });
+
+  // Patient's x: faint vertical guide.
+  svg.appendChild(el("line", { x1: X(patient.x), x2: X(patient.x), y1: m.t, y2: H - m.b, class: "guide" }));
+
+  // Lines. Equations are sketched; ratio and absolute lines are plain dashed paths
+  // (rough.js restarts its dashes on every segment, which breaks the pattern).
+  const ends = [];
+  for (const s of series) {
+    const seed = 101 + s.refIndex * 31 + s.key.length * 7;
+    for (const key of keys) {
+      const faint = lines === "both" && key === "pred";
+      for (const run of runs(s.pts, key)) {
+        if (run.pts.length < 2) continue;
+        const cls = `g-c${s.refIndex} ls-${s.style}` + (run.extrap ? " extrap" : "") + (faint ? " faint" : "");
+        const pts = run.pts.map((p) => [X(p.x), Y(p[key])]);
+        let g;
+        if (s.style === "eq") {
+          g = put(svg, cls, R.linearPath(pts, { stroke: "currentColor", strokeWidth: faint ? 1 : 2, roughness: 0.5, bowing: 0.5, seed }));
+        } else {
+          g = el("g", { class: cls });
+          g.appendChild(el("path", { d: "M" + pts.map((q) => q.map((v) => v.toFixed(1)).join(",")).join("L"), class: "ln" }));
+          svg.appendChild(g);
+        }
+        g.appendChild(el("title", {}, `${s.label}: ${key === "pred" ? "predicted" : "upper limit of normal"}${run.extrap ? " (outside the study's range)" : ""}`));
+      }
+    }
+    const last = [...s.pts].reverse().find((p) => p && p[main] != null);
+    if (last) ends.push({ s, y: Y(last[main]), want: Y(last[main]) });
+  }
+
+  // End labels: swatch in the line's style and color, name in ink; nudged apart.
+  if (labeled && ends.length) {
+    const gap = narrow ? 14 : 16;
+    ends.sort((a, b) => a.want - b.want);
+    for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + gap);
+    const over = ends.at(-1).y - (H - m.b);
+    if (over > 0) for (const e of ends) e.y -= over;
+    for (let i = ends.length - 2; i >= 0; i--) ends[i].y = Math.min(ends[i].y, ends[i + 1].y - gap);
+    const xe = W - m.r + 4;
+    for (const e of ends) {
+      const g = el("g", { class: `g-c${e.s.refIndex} ls-${e.s.style} endlab` });
+      if (Math.abs(e.y - e.want) > 3) g.appendChild(el("path", { d: `M${xe - 4},${e.want.toFixed(1)}L${xe + 2},${e.y.toFixed(1)}`, class: "leader" }));
+      g.appendChild(el("path", { d: `M${xe + 8},${e.y.toFixed(1)}h12`, class: "ln sw" }));
+      g.appendChild(el("text", { x: xe + 24, y: e.y + 4, class: "endtxt" }, e.s.label));
+      svg.appendChild(g);
+    }
+  }
+
+  // Patient dot + label.
+  put(svg, "g-dot", R.circle(X(patient.x), Y(patient.y), 13, { stroke: "currentColor", strokeWidth: 1.4, fill: "currentColor", fillStyle: "solid", roughness: 1.1, seed: 9 }));
+  const right = X(patient.x) < W - m.r - 90;
+  svg.appendChild(el("text", { x: X(patient.x) + (right ? 12 : -12), y: Y(patient.y) - 10, "text-anchor": right ? "start" : "end", class: "pt" }, patient.label));
+
+  // Crosshair (moved by the page).
+  const cross = el("line", { x1: 0, x2: 0, y1: m.t, y2: H - m.b, class: "cross", visibility: "hidden" });
+  svg.appendChild(cross);
+  return { X, Xinv, Y, plot: { l: m.l, r: W - m.r, t: m.t, b: H - m.b }, W, H, cross };
+}

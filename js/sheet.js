@@ -8,7 +8,7 @@
 // (✕, Esc, tapping the row again, swiping down, Back) never scrolls the page.
 
 import { drawCurveCard } from "./cards.js";
-import { SWEEP } from "./curve.js";
+import { sweepRange, AXIS_LABEL, AXIS_VAR } from "./curve.js";
 import { encodeHash } from "../lib/state.js";
 import { SITE_NAMES, scalingOf, shortLabel, showZ, NO_Z_TITLE, fmtZ, fmtPct, fmtLen, fmtObserved } from "../lib/describe.js";
 import { notesFor } from "../lib/evaluator.js";
@@ -57,7 +57,7 @@ export function initSheet(c) {
     else if (e.target.closest("[data-full]")) fullDetails();
   });
   sheet.addEventListener("change", (e) => {
-    if (e.target.name === "sheet_x") { ctx.curveView.xVar = e.target.value; ctx.rerender(); }
+    if (e.target.name === "sheet_x") { ctx.curveView.axis = e.target.value; ctx.rerender(); }
   });
 
   swipeToClose();
@@ -177,12 +177,13 @@ function bodyHtml(d, st) {
           <div><dt>% pred</dt><dd class="${hi.trim()}">${fmtPct(r.pctPred)}</dd></div>
         </dl></div>`;
   }).join("");
-  const xv = ctx.curveView.xVar;
+  const ax = ctx.curveView.axis;
+  const noWt = st.patient.weight_kg == null;
+  const opt = (v, t) => `<label><input type="radio" name="sheet_x" value="${v}" ${ax === v ? "checked" : ""}${v === "wt" && noWt ? " disabled" : ""}> ${t}</label>`;
   const curveHtml = curve && curve.pts.some(Boolean)
     ? `<div class="sm-curve-head"><span class="small muted">${esc(curve.sub)} model · solid: predicted · dashed: upper limit${d.curveUnadj ? " · dotted: no body size" : ""}</span>
-        <span class="seg small-seg"><label><input type="radio" name="sheet_x" value="height_cm" ${xv === "height_cm" ? "checked" : ""}> vs height</label>
-        <label><input type="radio" name="sheet_x" value="age" ${xv === "age" ? "checked" : ""}> vs age</label></span></div>
-       <svg class="curve sm-curve" id="sheetCurve" role="img" aria-label="${esc(ref.label)}: predicted diameter and upper limit of normal against ${xv === "age" ? "age" : "height"}, with this patient"></svg>`
+        <span class="seg small-seg">${opt("ht", "vs height")}${opt("age", "vs age")}${opt("wt", "vs weight")}</span></div>
+       <svg class="curve sm-curve" id="sheetCurve" role="img" aria-label="${esc(ref.label)}: predicted diameter and upper limit of normal against ${AXIS_LABEL[ax].replace(/ \(.*/, "").toLowerCase()}, with this patient"></svg>`
     : "";
   const n = noteIds.size;
   return `${rows}${curveHtml}
@@ -195,12 +196,13 @@ function bodyHtml(d, st) {
 function drawSheetCurve(d, st) {
   const svg = document.getElementById("sheetCurve");
   if (!svg) return;
-  const p = st.patient, xv = ctx.curveView.xVar, units = st.view.units;
-  const px = xv === "age" ? p.age : p.height_cm;
+  const p = st.patient, ax = ctx.curveView.axis, units = st.view.units;
+  const { min, max } = sweepRange(ax, p);
+  const px = p[AXIS_VAR[ax]];
   const narrow = window.innerWidth < 600;
   drawCurveCard(svg, [d.curve, d.curveUnadj].filter(Boolean).map((s) => ({ ...s, hidden: false })),
-    { x: Math.min(Math.max(px, SWEEP[xv].min), SWEEP[xv].max), y: d.y, label: fmtObserved(d.y, units) },
-    SWEEP[xv].label, (v) => (units === "cm" ? (v / 10).toFixed(1) : `${v}`), { height: narrow ? 190 : 230 });
+    { x: Math.min(Math.max(px, min), max), y: d.y, label: fmtObserved(d.y, units) },
+    AXIS_LABEL[ax], (v) => (units === "cm" ? (v / 10).toFixed(1) : `${v}`), { height: narrow ? 190 : 230 });
 }
 
 function show() {

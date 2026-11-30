@@ -284,10 +284,8 @@ carried by the sketch alone. **Fonts self-hosted:** 9 latin woff2 files
    author/year plus normalization components (age / height / weight / BSA,
    ratio vs equation); within a reference, least to most adjustment (see Row
    order).
-2. **Patient on the curve** (`js/curve.js`, `drawCurveCard`): predicted vs
-   height (140–205 cm) or age (18–85 y), everything else held fixed; one model
-   per reference, height-based where available; dashed ULN; faded outside
-   validity; legend chips hide/show.
+2. **Patient on the curve**: moved to its own page, `explore.html` (v1.5.0,
+   below). Results keeps a link; the details sheet keeps one reference's curve.
 3. **Risk thresholds** (`lib/thresholds.js`, `drawThresholdCard`; SoV and AAo).
    Each threshold shown as a diameter at this patient's height (reached / mm
    below), plus a chart vs height with the references' ULN band. Includes the
@@ -760,3 +758,38 @@ adults, propensity-matched for sex and age; ages 18–79; BMI < 30.
 - **Ayoub 2018 (Am J Cardiol 122:1068; Mayo):** out under rule 7 (95th
   percentile quantile regression only, no central value), and a mid-ascending
   level the site doesn't have.
+
+## Explore page (v1.5.0, branch `explore-page`)
+
+Split of purpose: **results** answers "what does this patient have?"; **explore**
+tells the story behind those numbers: the patient seen through every reference,
+charted across height, age or weight (a lens, not a change to the patient). It is the landing page for teaching
+links and poster QR codes.
+
+- **The unit is a model, not a reference.** Every model that applies to the
+  patient (site, convention, sex, age group, choices) is a series keyed
+  `<ref>.<method>`. Method codes come from the components: `abs`, `htr`, `bsar`,
+  `ht`, `bsa`, `htwt`, `wt`. Along a sweep a series follows its method, so
+  WASE's age groups join up on the age axis.
+- **Encoding:** color = reference (registry order, 9 slots, validated for CVD
+  separation in both themes); stroke = method (solid equation · dashed ratio ·
+  dotted no body size); direct labels at the line ends; faded outside validity.
+- **Axes:** height (age, sex, weight held: BMI falls left to right), age (height
+  and weight held), weight (height, age, sex held; BMI markers on top). Limits
+  from NHANES adult 1st–99th percentiles (`lib/population.js`), widened to
+  include the patient.
+- **Selection:** quick looks (`look=ase|ht|age|eq|ratio|all`, default `ase`);
+  hand picks override (`cr=<ref>` for all its models, `<ref>.<method>` for one).
+- **Lines:** `cl=uln|pred|both`, default ULN. In "both" the predicted line is
+  thin and faint.
+- **Table:** every shown model at the patient's x, with the spread of upper
+  limits and how many the measurement exceeds. Fixed to the patient: an
+  accidental tap must never change numbers someone reads later, possibly below
+  the fold.
+- **Read values on the chart** (`ro=1`, off by default): crosshair, dots and a
+  value box while hovering or dragging, gone on release. Off by default so a
+  teaching link opens with nothing over the lines while someone points at them.
+- **Next:** fading from each paper's reported cohort ranges where no validity
+  limit is stated (labeled "outside the study cohort"); an NHANES population
+  view (one dot per US adult, that person's upper limit by one method);
+  what-if sliders.

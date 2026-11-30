@@ -9,9 +9,9 @@ import { score, notesFor } from "../lib/evaluator.js";
 import { covariates } from "../lib/covariates.js";
 import { SITES, modelsForSite, applyChoices } from "../lib/conventions.js";
 import { decodeHash, encodeHash, convFromCode, picksFor, sdVariantFor, DEFAULT_CONV, toggleFilter } from "../lib/state.js";
-import { drawPctCard, drawLegend, drawCurveCard, drawThresholdCard } from "./cards.js";
+import { drawPctCard, drawLegend, drawThresholdCard } from "./cards.js";
 import { THRESHOLDS, CMR_NORMAL, cmrThreshold, indexValue, diameterAt, appliesTo, crossoverHeight } from "../lib/thresholds.js";
-import { curveSeries, SWEEP } from "./curve.js";
+import { sheetSeries } from "./curve.js";
 import { initSheet, renderSheet, beforeNav } from "./sheet.js";
 import { SITE_NAMES, scalingOf, adjustsFor, componentsOf, passesFilter, isUnadjusted, byAdjustment, showZ, NO_Z_TITLE, unadjustedDisagreement, disagreementText, CHIP_OF, shortLabel, fmtZ, fmtPct, fmtLen, fmtObserved, buildReport, REPORT_CHIPS, defaultReportChips } from "../lib/describe.js";
 
@@ -24,7 +24,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 
 let state;
 const checked = new Set(); // report rows ticked (survives re-render, not saved in the link)
-const curveView = { xVar: "height_cm", hidden: new Set(), open: false, printing: false }; // curve card display choices (this visit only)
+const curveView = { axis: "ht" }; // the details sheet's curve axis (ht | age | wt); this visit only
 const SITE_SHORT = { annulus: "Annulus", sov: "SoV", stj: "STJ", aao: "AAo" };
 // Built by render() for the details sheet: per site, each reference's scored models and curve.
 const sheetData = {};
@@ -185,35 +185,16 @@ function render() {
     // A reference whose rows are all filtered out can't stay open in the sheet.
     for (const id of Object.keys(refsHere)) refsHere[id].dim = pctRows.filter((r) => r.refId === id).every((r) => r.dim);
 
-    // Card 2: patient on the curve, collapsed by default (every reference at once is a lot;
-    // the sheet shows one reference's curve). Drawn only while open: an SVG inside a closed
-    // <details> has no width to draw at.
-    const xv = curveView.xVar;
-    const series = curveSeries(registry, state, site, xv).map((s) => ({
-      ...s, colorIndex: registry.indexOf(s.ref), hidden: curveView.hidden.has(s.key),
-    }));
-    for (const s of series) if (refsHere[s.ref.id]) refsHere[s.ref.id][s.unadj ? "curveUnadj" : "curve"] = s;
-    if (series.some((s) => s.pts.some(Boolean))) {
-      const open = curveView.open || curveView.printing;
-      main.insertAdjacentHTML("beforeend", `
-        <details class="card curvecard" data-site="${site}" ${open ? "open" : ""}>
-          <summary class="card-head"><h3>Patient on the curve</h3>
-            <span class="handnote">${xv === "age" ? "same person, any age" : "same person, any height"}: every reference at once</span>
-            <span class="muted small sum-hint">${open ? "close" : "open to compare"}</span></summary>
-          <div class="curve-ctl"><span class="seg small-seg">
-              <label><input type="radio" name="cx_${site}" value="height_cm" ${xv === "height_cm" ? "checked" : ""}> vs height</label>
-              <label><input type="radio" name="cx_${site}" value="age" ${xv === "age" ? "checked" : ""}> vs age</label></span></div>
-          <svg class="curve" id="curve_${site}" role="img" aria-label="Predicted diameter and upper limit of normal for each reference against ${xv === "age" ? "age" : "height"}; values for this patient are in the table below"></svg>
-          <div class="legend keys">${series.map((s) => `<button type="button" class="key c${s.colorIndex}${s.unadj ? " unadj" : ""}" data-ref="${esc(s.key)}" aria-pressed="${!s.hidden}" title="${esc(s.sub)}">${esc(s.label)}</button>`).join("")}
-            <span class="muted">solid: predicted · dashed: upper limit of normal${series.some((s) => s.unadj) ? " · dotted: no body size (flat against height)" : ""} · faded: outside the study's range · ${xv === "age" ? "height and weight" : "age, sex and weight"} held at this patient's values</span></div>
-        </details>`);
-      if (open) {
-        const csvg = document.getElementById(`curve_${site}`);
-        const px = xv === "age" ? p.age : p.height_cm;
-        drawCurveCard(csvg, series, { x: Math.min(Math.max(px, SWEEP[xv].min), SWEEP[xv].max), y, label: fmtObserved(y, units) },
-          SWEEP[xv].label, (v) => (units === "cm" ? (v / 10).toFixed(1) : `${v}`));
-      }
-    }
+    // The curves (every model against height, age or weight) live on explore.html now;
+    // here, one link that carries the patient and this site. The sheet keeps one reference's curve.
+    for (const id of Object.keys(refsHere)) Object.assign(refsHere[id], sheetSeries(registry, state, site, curveView.axis, id));
+    // Obese or underweight: open on the weight axis, where BSA-based limits part ways.
+    const bodyAxis = view.curve === "ht" && (bmiNote(cov.bmi).obese || bmiNote(cov.bmi).underweight) ? "wt" : view.curve;
+    const exploreHref = `explore.html${esc(encodeHash({ ...state, view: { ...view, sel: null, site, curve: bodyAxis } }))}`;
+    main.insertAdjacentHTML("beforeend", `
+      <a class="card explore-link" href="${exploreHref}">
+        <span class="card-head"><h3>Patient on the curve <span aria-hidden="true">→</span></h3>
+          <span class="handnote">the story behind the numbers: every model across height, age or weight</span></span></a>`);
 
     // Card 3: risk thresholds (sinuses and ascending aorta only).
     if (site === "sov" || site === "aao") renderThresholds(main, site, y, units, p, reportRows);
@@ -230,12 +211,6 @@ function render() {
     b.onclick = () => setHash((st) => { st.view.filter = toggleFilter(st.view.filter, b.dataset.pf); });
   for (const b of main.querySelectorAll("button[data-pf-only]"))
     b.onclick = () => setHash((st) => { st.view.filter = st.view.filter.includes("none") ? [] : ["none"]; });
-  for (const r of main.querySelectorAll("input[name^=cx_]"))
-    r.onchange = () => { curveView.xVar = r.value; render(); };
-  for (const d of main.querySelectorAll("details.curvecard"))
-    d.ontoggle = () => { if (d.open !== curveView.open && !curveView.printing) { curveView.open = d.open; render(); } };
-  for (const b of main.querySelectorAll("button.key"))
-    b.onclick = () => { const id = b.dataset.ref; curveView.hidden.has(id) ? curveView.hidden.delete(id) : curveView.hidden.add(id); render(); };
 
   // Wire up controls rendered above
   for (const s of main.querySelectorAll("select[data-pick]"))
@@ -317,7 +292,7 @@ function renderThresholds(main, site, y, units, p, reportRows) {
     allLines.push({ id: cmr.id, kind: "normal", label: `CMR normal, ${Math.round(p.age)} y`, short: "CMR normal", pts, faded: cmr.extrapolated });
   }
   // The band spans the size-adjusted references' limits; the unadjusted (flat) ones are left out.
-  const series = curveSeries(registry, state, site, "height_cm").filter((s) => !s.unadj);
+  const series = registry.map((r) => sheetSeries(registry, state, site, "ht", r.id, { min: xRange[0], max: xRange[1], step: 1 }).curve).filter(Boolean);
   const envelope = [];
   for (let i = 0; i <= xRange[1] - xRange[0]; i++) {
     const ulns = series.map((s) => s.pts[i]?.uln).filter((v) => v != null);
@@ -438,9 +413,6 @@ function onNav() {
 window.addEventListener("hashchange", onNav);
 window.addEventListener("popstate", onNav);
 if ("scrollRestoration" in history) history.scrollRestoration = "manual"; // closing the sheet must not move the page
-// Print: draw the collapsed curve cards too (the sheet is hidden by the print styles).
-window.addEventListener("beforeprint", () => { curveView.printing = true; render(); });
-window.addEventListener("afterprint", () => { curveView.printing = false; render(); });
 // Redraw the sketches when the width changes (text in the cards stays a fixed size).
 let lastW = window.innerWidth, resizeTimer;
 window.addEventListener("resize", () => {

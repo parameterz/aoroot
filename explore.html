@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explore · The story behind the numbers · aoroot</title>
+<meta name="description" content="One adult aortic root seen through every published echocardiographic reference model, charted across height, age or weight: see where ratios, equations and absolute limits part ways. Entered values stay in the link and are never sent to a server.">
+<meta name="author" content="Dan Dyar">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="aoroot">
+<meta property="og:title" content="Adult aortic root references: the story behind the numbers">
+<meta property="og:description" content="One adult aortic root seen through every published echocardiographic reference model, charted across height, age or weight.">
+<link rel="canonical" href="https://aoroot.parameterz.com/explore.html">
+<meta property="og:url" content="https://aoroot.parameterz.com/explore.html">
+<meta property="og:image" content="https://aoroot.parameterz.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="One aortic root, several references: sketched chart of a measurement as percent of predicted across six references.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/newsreader-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<header>
+  <div class="eyebrow">Adult echocardiography · Aortic root reference values</div>
+  <h1>The story <em>behind</em> the numbers</h1>
+  <p class="lede">Your patient, seen through every reference. Each line shows how one reference's upper limit runs across height, age or weight; the dot is where your patient sits.</p>
+</header>
+
+<div class="summary" id="summary"></div>
+<div id="errors"></div>
+<main id="explore" hidden>
+  <div class="controls" id="controls"></div>
+  <section class="card explore-card">
+    <div id="charthead" class="charthead"></div>
+    <div class="chartwrap"><svg class="curve explore" id="chart" role="img"></svg><div class="charttip" id="charttip" hidden></div></div>
+    <div class="chips" id="chips"></div>
+    <div class="actions share"><button type="button" class="secondary" id="copylink">Copy link to this view</button><span id="copied" class="small muted" aria-live="polite"></span></div>
+  </section>
+  <section class="card readout" id="readout" aria-live="polite"></section>
+</main>
+
+<footer>
+  <span>Links contain the values you entered. All calculation runs in your browser; nothing you enter is stored or sent. Educational tool, not a substitute for clinical judgment; check results against the original publications.</span>
+  <span>Visual style after <a href="https://intro2echo.com">The Heart by Ultrasound</a>. Sketched figures drawn with rough.js (MIT). <a href="references.html">References</a> · <a href="about.html">About and how to cite</a>.</span>
+  <span><strong>Created by:</strong> <a href="https://www.linkedin.com/in/dan-dyar-ma-acs-rdcs-ae-pe-fe-fase/">Dan Dyar, MA, ACS, RDCS, FASE</a></span>
+  <span>© 2026 Dan Dyar · Code <a href="https://www.gnu.org/licenses/agpl-3.0.html">AGPL-3.0</a> · Reference data and notes <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> · <a href="about.html#license">Commercial use: please ask</a></span>
+  <span>aoroot.parameterz.com <span id="version"></span></span>
+</footer>
+<script type="module" src="js/explore.js"></script>
+</body>
+</html>
