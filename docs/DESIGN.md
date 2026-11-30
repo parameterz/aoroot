@@ -762,7 +762,8 @@ adults, propensity-matched for sex and age; ages 18–79; BMI < 30.
 ## Explore page (v1.5.0, branch `explore-page`)
 
 Split of purpose: **results** answers "what does this patient have?"; **explore**
-answers "why do the references disagree?" It is the landing page for teaching
+tells the story behind those numbers: the patient seen through every reference,
+charted across height, age or weight (a lens, not a change to the patient). It is the landing page for teaching
 links and poster QR codes.
 
 - **The unit is a model, not a reference.** Every model that applies to the

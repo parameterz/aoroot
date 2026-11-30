@@ -1,6 +1,6 @@
-// Explore page: "why do the references disagree?" One site, one full-width chart of every
-// model's upper limit (or predicted value) against height, age or weight, with the rest of
-// the patient held. Every setting lives in the hash, so a link (or a poster QR code) opens
+// Explore page: "the story behind the numbers". One site, one full-width chart of every
+// model's upper limit (or predicted value) across height, age or weight, with the rest of
+// the patient held: a lens on the patient, not a change to them. Every setting lives in the hash, so a link (or a poster QR code) opens
 // an exact chart: site, curve, cl, look, cr (see lib/state.js).
 
 import registry from "../registry/index.js";
@@ -132,10 +132,9 @@ function render() {
 }
 
 function caption(axis, p) {
-  const who = p.sex === "male" ? "man" : "woman";
-  if (axis === "wt") return `Same ${Math.round(p.height_cm)} cm ${who}, any weight: ratios to BSA climb with every kilogram, fat included; equations climb more gently; height-only and absolute limits stay flat.`;
-  if (axis === "age") return `Same body, any age: only models with age in them move, and age groups step.`;
-  return `Same ${p.weight_kg != null ? `${Math.round(p.weight_kg)} kg ` : ""}${who}, any height: absolute limits stay flat while size-adjusted limits rise.${p.weight_kg != null ? " Weight is held, so BMI falls left to right." : ""}`;
+  if (axis === "wt") return `Across weight, height held at ${Math.round(p.height_cm)} cm: ratios to BSA climb with every kilogram, fat included; equations climb more gently; height-only and absolute limits stay flat.`;
+  if (axis === "age") return `Across age, height and weight held: only models with age in them move, and age groups step.`;
+  return `Across height${p.weight_kg != null ? `, weight held at ${Math.round(p.weight_kg)} kg` : ""}: absolute limits stay flat while size-adjusted limits rise.${p.weight_kg != null ? " Weight is held, so BMI falls left to right." : ""}`;
 }
 
 /** The table: always the patient's numbers. It never moves with the chart. */

@@ -194,7 +194,7 @@ function render() {
     main.insertAdjacentHTML("beforeend", `
       <a class="card explore-link" href="${exploreHref}">
         <span class="card-head"><h3>Patient on the curve <span aria-hidden="true">→</span></h3>
-          <span class="handnote">why the references disagree: every model against height, age or weight</span></span></a>`);
+          <span class="handnote">the story behind the numbers: every model across height, age or weight</span></span></a>`);
 
     // Card 3: risk thresholds (sinuses and ascending aorta only).
     if (site === "sov" || site === "aao") renderThresholds(main, site, y, units, p, reportRows);

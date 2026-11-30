@@ -21,8 +21,8 @@ Each reference also keeps its own history in its registry file
 
 ### Added
 
-- **Explore page** (`explore.html`): "why do the references disagree?" One site,
-  one full-width chart of every model that applies to the patient, swept across
+- **Explore page** (`explore.html`): "the story behind the numbers". One site,
+  one full-width chart of every model that applies to the patient, charted across
   height, age or **weight** with the rest of the patient held (issues #10, #11, #12).
   - One line per model, not per reference: color = reference, stroke = method
     (solid equation, dashed ratio, dotted no body size), labeled at the line end.
