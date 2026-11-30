@@ -86,7 +86,7 @@ function render() {
   document.getElementById("controls").innerHTML =
     `<div class="ctl"><span class="ctl-lbl">Site</span>${seg("site", SITES.map((s) => [s, SITE_SHORT[s]]), site)}</div>` +
     `<div class="ctl"><span class="ctl-lbl">Adults</span>${seg("pop", [["female", "women"], ["male", "men"]], sex)}</div>` +
-    `<div class="ctl"><span class="ctl-lbl">Against</span>${seg("px", [["wt", "weight"], ["bmi", "BMI"], ["ht", "height"]], axis)}</div>` +
+    `<div class="ctl"><span class="ctl-lbl">Against</span>${seg("px", [["wt", "weight"], ["bmi", "BMI"], ["ht", "height"], ["age", "age"]], axis)}</div>` +
     `<div class="ctl"><span class="ctl-lbl">Show</span>${seg("pv", [["lim", "both limits"], ["diff", "A − B"]], v.pv)}</div>` +
     `<div class="ctl models"><label class="msel"><span class="ctl-lbl"><span class="shape c role-a" aria-hidden="true"></span> Model A</span>
         <select name="ma">${optgroups(A, B)}</select></label>
@@ -99,15 +99,17 @@ function render() {
   // Chart data.
   const xOf = X_OF[axis];
   const xs = rows.map((r) => xOf(r.body));
-  const xDomain = [Math.floor(quantile(xs, 0.005)), Math.ceil(quantile(xs, 0.995))];
+  const xDomain = axis === "age" ? [17, 81] : [Math.floor(quantile(xs, 0.005)), Math.ceil(quantile(xs, 0.995))];
   const both = rows.filter((r) => r.vals[A] && r.vals[B]);
   const seenRow = new Map();
+  // Whole-year ages would stack in stripes: spread each person by a fixed fraction of a year (same every time).
+  const jit = (r) => (axis === "age" ? (((r.body.i * 0.61803) % 1) - 0.5) * 0.8 : 0);
   const nudge = (r) => { const k = `${r.body.age}|${r.body.height_cm}|${r.body.weight_kg}`; const n = seenRow.get(k) ?? 0; seenRow.set(k, n + 1); return n * 3; };
   let pts, yDomain, yLabel, hlines = [], curves = [], ptY = null, ptLabel = "";
   const thr = v.thr;
   if (v.pv === "diff") {
     pts = both.map((r) => { const d = r.vals[A].uln - r.vals[B].uln;
-      return { x: xOf(r.body), y: d, row: r, dx: nudge(r), shape: "c",
+      return { x: xOf(r.body), jx: jit(r), y: d, row: r, dx: nudge(r), shape: "c",
         cls: d >= thr ? `role-a hi` : d <= -thr ? `role-b hi` : "neutral" }; });
     const ds = pts.map((q) => q.y);
     const lo = Math.min(quantile(ds, 0.005), -thr - 1), hi = Math.max(quantile(ds, 0.995), thr + 1);
@@ -116,9 +118,9 @@ function render() {
     hlines = [{ y: 0, cls: "zero" }, { y: thr, cls: "thr" }, { y: -thr, cls: "thr" }];
   } else {
     seenRow.clear();
-    const ptsA = both.map((r) => ({ x: xOf(r.body), y: r.vals[A].uln, row: r, dx: nudge(r), shape: "c", cls: `role-a ma` }));
+    const ptsA = both.map((r) => ({ x: xOf(r.body), jx: jit(r), y: r.vals[A].uln, row: r, dx: nudge(r), shape: "c", cls: `role-a ma` }));
     seenRow.clear();
-    const ptsB = both.map((r) => ({ x: xOf(r.body), y: r.vals[B].uln, row: r, dx: nudge(r), shape: "s", cls: `role-b mb` }));
+    const ptsB = both.map((r) => ({ x: xOf(r.body), jx: jit(r), y: r.vals[B].uln, row: r, dx: nudge(r), shape: "s", cls: `role-b mb` }));
     pts = [...ptsA, ...ptsB];
     const ys = pts.map((q) => q.y);
     yDomain = [Math.floor(quantile(ys, 0.005)) - 1, Math.ceil(quantile(ys, 0.995)) + 1];
@@ -127,13 +129,14 @@ function render() {
 
   // Patient overlay: their two models (or A − B) swept across this axis, and their dot.
   if (hasPt && p.sex === sex && (axis === "ht" || p.weight_kg != null)) {
-    const sweepAxis = axis === "ht" ? "ht" : "wt";
+    const sweepAxis = axis === "ht" ? "ht" : axis === "age" ? "age" : "wt";
     const h2 = (p.height_cm / 100) ** 2;
-    const range = axis === "bmi" ? { min: Math.floor(xDomain[0] * h2), max: Math.ceil(xDomain[1] * h2), step: 1 } : { min: xDomain[0], max: xDomain[1], step: axis === "ht" ? 0.5 : 1 };
+    const range = axis === "bmi" ? { min: Math.floor(xDomain[0] * h2), max: Math.ceil(xDomain[1] * h2), step: 1 }
+      : axis === "age" ? { min: 18, max: 80, step: 0.5 } : { min: xDomain[0], max: xDomain[1], step: axis === "ht" ? 0.5 : 1 };
     const ser = modelSeries(registry, state, site, sweepAxis, { range });
     const sA = ser.find((s) => s.key === A), sB = ser.find((s) => s.key === B);
     const toX = (x) => (axis === "bmi" ? x / h2 : x);
-    const px = axis === "bmi" ? covariates(p).bmi : axis === "ht" ? p.height_cm : p.weight_kg;
+    const px = axis === "bmi" ? covariates(p).bmi : axis === "ht" ? p.height_cm : axis === "age" ? Math.min(p.age, 80) : p.weight_kg;
     if (v.pv === "diff" && sA && sB) {
       curves.push({ pts: sA.pts.map((q, i) => q && sB.pts[i] ? { x: toX(q.x), y: q.uln - sB.pts[i].uln } : null), cls: "ink", style: "eq" });
       const at = (s) => s.pts.filter(Boolean).reduce((a, b) => (Math.abs(toX(b.x) - px) < Math.abs(toX(a.x) - px) ? b : a));
@@ -184,7 +187,8 @@ function render() {
   document.getElementById("pophint").innerHTML = hints.map((h) => `<p>${esc(h)}</p>`).join("");
   document.getElementById("legend").innerHTML = legend +
     (curves.length ? `<span class="small muted">lines: this patient${v.pv === "diff" ? "'s A − B" : "'s two models"} across ${X_LABEL[axis].replace(/ \(.*/, "").toLowerCase()}</span>` : "") +
-    (offAxis ? `<span class="small muted">${offAxis} dot${offAxis > 1 ? "s" : ""} beyond the axes not drawn (still counted)</span>` : "");
+    (offAxis ? `<span class="small muted">${offAxis} dot${offAxis > 1 ? "s" : ""} beyond the axes not drawn (still counted)</span>` : "") +
+    (axis === "age" ? `<span class="small muted">NHANES records everyone 80 or older as 80, so that column stacks them</span>` : "");
 
   const a = sm.all;
   document.getElementById("popsum").innerHTML = a.n
