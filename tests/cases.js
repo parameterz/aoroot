@@ -11,6 +11,7 @@ import { scalingOf, adjustsFor, refClause, buildReport, authorYear, defaultRepor
 import { encodeHash, decodeHash, defaultState, checkMeasurement, convFromCode, picksFor, toggleFilter } from "../lib/state.js";
 import { modelSeries, sheetSeries, methodOf, inLook, crFor, crPicks, sweepRange, bmiMarks } from "../js/curve.js";
 import { bmiNote } from "../lib/body.js";
+import { bodies, scorePopulation, summarize, differences, bmiClassOf, quantile, DEFAULT_A, DEFAULT_B } from "../js/popmodel.js";
 
 const TOL = { pred: 0.001, z: 0.01, pctPred: 0.1, uln: 0.01, lln: 0.01, covariates: 0.001 };
 
@@ -44,7 +45,7 @@ export function runRefTests(ref) {
 }
 
 /** @returns {{ name: string, pass: boolean, detail: string }[]} */
-export function runAll() {
+export function runAll(opts = {}) {
   const results = [];
   const check = (name, pass, detail = "") => results.push({ name, pass, detail });
 
@@ -356,6 +357,47 @@ export function runAll() {
     for (const id of ["mirea2013", "muraru2014", "yao2026"]) {
       check(`bmi: ${id} flags BMI 34`, flags(id, obese));
       check(`bmi: ${id} no flag at BMI 23`, none(id, lean));
+    }
+  }
+  // ── Population view (population.html) ──
+  {
+    const tiny = { female: [[55, 162, 60], [55, 162, 110], [40, 170, 75]], male: [[50, 178, 85]] };
+    const st = defaultState();
+    const ppl = bodies(tiny, "female");
+    check("pop: bodies carry BMI and DuBois BSA", ppl.length === 3 && Math.abs(ppl[1].bmi - 110 / 1.62 ** 2) < 1e-9 && ppl[0].bsa > 1.5 && ppl[0].bsa < 1.8);
+    const sp = scorePopulation(registry, st, "sov", ppl);
+    const has = (k) => sp.models.some((m) => m.key === k);
+    check("pop: default pair applies at the sinuses", has(DEFAULT_A) && has(DEFAULT_B), sp.models.map((m) => m.key).join(","));
+    // Each person's value is exactly what score() gives for that model.
+    const ref = registry.find((r) => r.id === "lang2015");
+    const m = applyChoices(modelsForSite(ref, ppl[1], "sov", convFromCode(st.conv.sov)), {}).find((x) => methodOf(x) === "bsar");
+    check("pop: values match score()", Math.abs(sp.rows[1].vals[DEFAULT_A].uln - score(ref, m, ppl[1], null).uln) < 1e-12);
+    const d = differences(sp.rows, DEFAULT_A, DEFAULT_B);
+    check("pop: ASE ÷BSA minus height eq grows with weight at fixed height", d[1].d > d[0].d + 3, `${d[0].d.toFixed(2)} → ${d[1].d.toFixed(2)}`);
+    const sm = summarize(sp.rows, DEFAULT_A, DEFAULT_B, 3);
+    const want = 100 * d.filter((x) => x.d >= 3).length / d.length;
+    check("pop: summary share matches the differences", Math.abs(sm.all.aHigher - want) < 1e-9 && sm.all.n === 3);
+    check("pop: BMI classes", bmiClassOf(18.4) === 0 && bmiClassOf(18.5) === 1 && bmiClassOf(29.99) === 2 && bmiClassOf(40) === 5);
+    check("pop: by-BMI shares add to 100", Math.abs(sm.byBmi.reduce((a, c) => a + (c.share ?? 0), 0) - 100) < 1e-9);
+    check("pop: quantile", quantile([1, 2, 3, 4, 5], 0.5) === 3 && quantile([1, 2], 0.25) === 1.25);
+    // Population-page view settings in the hash.
+    const h = decodeHash("#pop=m&px=bmi&pv=diff&ma=patel2022.bsar&mb=patel2022.ht&thr=5&site=sov");
+    check("hash: population settings round trip", h.errors.length === 0 && encodeHash(h.state) === "#site=sov&pop=m&px=bmi&pv=diff&ma=patel2022.bsar&mb=patel2022.ht&thr=5", encodeHash(h.state) + " " + h.errors.join(";"));
+    const bad = decodeHash("#pop=x&px=age&pv=pie&ma=lang2015&thr=40");
+    check("hash: bad population settings reported", bad.errors.length === 5 && bad.state.view.thr === 3 && bad.state.view.px === "wt", bad.errors.join("; "));
+    check("hash: population defaults omitted", encodeHash(decodeHash("#sex=f&px=wt&pv=lim&thr=3").state) === "#sex=f");
+    // The real sample (Node runner passes it; the browser test page skips this).
+    if (opts.sample) {
+      const S = opts.sample;
+      check("pop: sample has 1,500 per sex, 3 fields each", S.female.length === 1500 && S.male.length === 1500 && [...S.female, ...S.male].every((r) => r.length === 3 && r.every(Number.isFinite)));
+      for (const sex of ["female", "male"]) {
+        const P = bodies(S, sex);
+        const all = scorePopulation(registry, st, "sov", P);
+        const nan = all.rows.some((r) => Object.values(r.vals).some((v) => !Number.isFinite(v.uln) || !Number.isFinite(v.pred)));
+        check(`pop: every ${sex} scores without NaN at the sinuses`, !nan);
+        const s3 = summarize(all.rows, DEFAULT_A, DEFAULT_B, 3);
+        check(`pop: default pair covers most ${sex}s`, s3.all.n > 1400, `${s3.all.n}`);
+      }
     }
   }
   return results;
