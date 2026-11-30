@@ -386,6 +386,9 @@ export function runAll(opts = {}) {
       collapse(line.map((q, i) => ({ ...q, y: i % 3 ? 33 : 35 })))?.kind === "steps" &&
       collapse(line)?.kind === "curve" &&
       collapse(line.map((q, i) => ({ ...q, y: q.y + (i % 7) * 0.3 }))) === null);
+    const groups = Array.from({ length: 90 }, (_, i) => ({ x: 150 + (i % 10), y: 0.2 * (150 + (i % 10)) + 2 * (i % 3) }));
+    const c3 = collapse(groups);
+    check("pop: collapse spots one line per age group", c3?.kind === "curves" && c3.n === 3, JSON.stringify(c3));
     check("pop: quantile", quantile([1, 2, 3, 4, 5], 0.5) === 3 && quantile([1, 2], 0.25) === 1.25);
     // Population-page view settings in the hash.
     const h = decodeHash("#pop=m&px=bmi&pv=diff&ma=patel2022.bsar&mb=patel2022.ht&thr=5&site=sov");

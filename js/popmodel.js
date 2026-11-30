@@ -82,23 +82,31 @@ export function summarize(rows, a, b, thr) {
 
 /**
  * Does a cloud collapse onto lines? Checks the points themselves, not the model's formula,
- * so any model (or A − B) that depends on nothing but the x-axis variable is caught.
+ * so any model (or A − B) that depends on nothing but the x-axis variable is caught, including
+ * models split into age groups (one line per group).
  * @param pts [{ x, y }]
- * @returns {{ kind: "flat", value } | { kind: "steps", n } | { kind: "curve" } | null}
+ * @returns {{ kind: "flat", value } | { kind: "steps", n } | { kind: "curve" } | { kind: "curves", n } | null}
  */
 export function collapse(pts) {
   if (pts.length < 10) return null;
-  const ys = new Set(pts.map((p) => Math.round(p.y * 100)));
+  const key = (y) => Math.round(y * 20); // 0.05 mm
+  const ys = new Set(pts.map((p) => key(p.y)));
   if (ys.size === 1) return { kind: "flat", value: pts[0].y };
   if (ys.size <= 8) return { kind: "steps", n: ys.size };
+  // At each x (to 0.1), how many different values? Always one: a single line; always a few: that many lines.
   const byX = new Map();
   for (const p of pts) {
     const k = Math.round(p.x * 10);
-    const r = byX.get(k);
-    if (!r) byX.set(k, { lo: p.y, hi: p.y }); else { r.lo = Math.min(r.lo, p.y); r.hi = Math.max(r.hi, p.y); }
+    if (!byX.has(k)) byX.set(k, { n: 0, ys: new Set() });
+    const r = byX.get(k); r.n++; r.ys.add(key(p.y));
   }
-  const spread = Math.max(...[...byX.values()].map((r) => r.hi - r.lo));
-  return byX.size < pts.length && spread < 0.05 ? { kind: "curve" } : null;
+  const shared = [...byX.values()].filter((r) => r.n > 1);
+  if (shared.reduce((a, r) => a + r.n, 0) < pts.length * 0.3) return null; // too few repeated x values to judge
+  const most = Math.max(...shared.map((r) => r.ys.size));
+  if (most === 1) return { kind: "curve" };
+  // Several lines: distinct values per x stay small even where many people share an x.
+  const crowded = shared.filter((r) => r.n >= 6);
+  return most <= 8 && crowded.length && crowded.every((r) => r.ys.size <= 8 && r.ys.size < r.n) ? { kind: "curves", n: most } : null;
 }
 
 /** x value of a body on an axis. */

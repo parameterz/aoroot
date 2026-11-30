@@ -176,6 +176,7 @@ function render() {
   const hintFor = (name, c) => !c ? "" :
     c.kind === "flat" ? `${name} gives every ${sex === "male" ? "man" : "woman"} the same limit, ${fmt1(c.value)} mm, so its dots all sit on one flat line${hidden}.` :
     c.kind === "steps" ? `${name} gives only ${c.n} different limits (one per age group), so its dots sit on ${c.n} flat lines.` :
+    c.kind === "curves" ? `${name} depends only on ${axisWord} within each age group here, so ${name === "A − B" ? "the dots fall" : "its dots fall"} on ${c.n} separate lines, one per age group.` :
     `${name} depends only on ${axisWord} here, so ${name === "A − B" ? "every dot falls" : "its dots fall"} on a single line${hidden}.`;
   const hints = v.pv === "diff"
     ? [hintFor("A − B", collapse(pts))].filter(Boolean)
