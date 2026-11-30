@@ -21,6 +21,11 @@
 #
 # Packages: ggplot2 only. Survey-weighted summaries use point estimates (no SEs).
 
+# Work from the repo root even if R was started inside analysis/ (RStudio opens
+# analysis.Rproj there); otherwise "analysis/..." paths land in analysis/analysis/.
+if (!file.exists("registry/index.js") && file.exists("../registry/index.js")) setwd("..")
+if (!file.exists("registry/index.js")) stop("Run this from the aoroot repo root (the folder with registry/ and analysis/). Current: ", getwd())
+
 suppressPackageStartupMessages(library(ggplot2))
 
 # ── config ──────────────────────────────────────────────────────────────────
