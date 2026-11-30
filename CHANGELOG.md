@@ -29,8 +29,9 @@ Each reference also keeps its own history in its registry file
   - Pick two models (default: ASE 2015 ÷BSA vs Devereux 2012 height equation)
     and show both limits per person, or A − B with a threshold (1–5 mm).
   - Against weight, BMI or height; women or men; any site.
-  - Summary under the chart: the share of adults whose limits differ by at least
-    the threshold in each direction, overall and by BMI class.
+  - Summary under the chart: the share of adults whose two limits agree within
+    the threshold, and whose limits differ by at least the threshold in each
+    direction, overall and by BMI class.
   - With a patient: their two models (or A − B) drawn across the cloud, and their
     measured diameter.
   - "Read values on the chart" switch, as on explore: one person's body and

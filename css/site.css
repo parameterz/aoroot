@@ -498,3 +498,9 @@ i.shape.neutral { color: var(--rule); }
 /* On the population page blue means model B, so the patient's dot and label wear ink. */
 svg.pop .g-dot { color: var(--ink); }
 svg.pop text.pt { fill: var(--ink); }
+@media (max-width: 600px) {
+  table.popt { font-size: 12px; }
+  table.popt th, table.popt td { padding: 6px 3px; }
+  table.popt th { letter-spacing: 0; font-size: 10px; white-space: normal; vertical-align: bottom; }
+  table.popt td { font-size: 11.5px; }
+}

@@ -377,6 +377,7 @@ export function runAll(opts = {}) {
     const sm = summarize(sp.rows, DEFAULT_A, DEFAULT_B, 3);
     const want = 100 * d.filter((x) => x.d >= 3).length / d.length;
     check("pop: summary share matches the differences", Math.abs(sm.all.aHigher - want) < 1e-9 && sm.all.n === 3);
+    check("pop: agree + A higher + B higher = 100%", Math.abs(sm.all.agree + sm.all.aHigher + sm.all.bHigher - 100) < 1e-9);
     check("pop: BMI classes", bmiClassOf(18.4) === 0 && bmiClassOf(18.5) === 1 && bmiClassOf(29.99) === 2 && bmiClassOf(40) === 5);
     check("pop: by-BMI shares add to 100", Math.abs(sm.byBmi.reduce((a, c) => a + (c.share ?? 0), 0) - 100) < 1e-9);
     check("pop: quantile", quantile([1, 2, 3, 4, 5], 0.5) === 3 && quantile([1, 2], 0.25) === 1.25);

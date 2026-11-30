@@ -61,7 +61,7 @@ export function differences(rows, a, b) {
   return rows.filter((r) => r.vals[a] && r.vals[b]).map((r) => ({ row: r, d: r.vals[a].uln - r.vals[b].uln }));
 }
 
-/** Share of people (both models applying) with A ≥ B + thr, and B ≥ A + thr, overall and by BMI class. */
+/** Share of people (both models applying) with A ≥ B + thr, B ≥ A + thr, or within thr of each other (agree), overall and by BMI class. */
 export function summarize(rows, a, b, thr) {
   const diffs = differences(rows, a, b);
   const pct = (k, n) => (n ? (100 * k) / n : null);
@@ -70,6 +70,7 @@ export function summarize(rows, a, b, thr) {
     n: ds.length,
     aHigher: pct(ds.filter((x) => x.d >= thr).length, ds.length),
     bHigher: pct(ds.filter((x) => x.d <= -thr).length, ds.length),
+    agree: pct(ds.filter((x) => x.d > -thr && x.d < thr).length, ds.length),
     medA: median(ds.map((x) => x.row.vals[a].uln)), medB: median(ds.map((x) => x.row.vals[b].uln)),
   });
   return {

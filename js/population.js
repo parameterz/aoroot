@@ -176,11 +176,11 @@ function render() {
 
   const a = sm.all;
   document.getElementById("popsum").innerHTML = a.n
-    ? `<p class="ro-lead">Among US adult ${who} (${a.n.toLocaleString()} in the sample where both models apply), <b>${esc(mA.label)}</b> sets the upper limit at least ${thr} mm above <b>${esc(mB.label)}</b> in <b>${pct(a.aHigher)}</b>, and at least ${thr} mm below it in <b>${pct(a.bHigher)}</b>.
+    ? `<p class="ro-lead">Among US adult ${who} (${a.n.toLocaleString()} in the sample where both models apply), <b>${esc(mA.label)}</b> and <b>${esc(mB.label)}</b> agree within ${thr} mm for <b>${pct(a.agree)}</b>. A sets the upper limit at least ${thr} mm higher for <b>${pct(a.aHigher)}</b>, and B does for <b>${pct(a.bHigher)}</b>.
         Median upper limits: ${fmt1(a.medA)} vs ${fmt1(a.medB)} mm.</p>
-       <div class="tablewrap"><table class="ro"><thead><tr><th>BMI</th><th class="num">Share</th><th class="num">Med. A</th><th class="num">Med. B</th><th class="num">A higher</th><th class="num">B higher</th></tr></thead><tbody>` +
-      sm.byBmi.map((c) => `<tr><td>${c.label}</td><td class="num">${pct(c.share)}</td><td class="num">${fmt1(c.medA)}</td><td class="num">${fmt1(c.medB)}</td><td class="num">${c.n >= 20 ? pct(c.aHigher) : "–"}</td><td class="num">${c.n >= 20 ? pct(c.bHigher) : "–"}</td></tr>`).join("") +
-      `</tbody></table></div><p class="small muted">Share: of US adult ${who}. Medians in mm. A higher / B higher: % of the row whose upper limit by that model is at least ${thr} mm above the other's, where both models apply; rows with fewer than 20 people show –. Each sampled person stands for the same share of US adults, so these are population estimates, without confidence intervals.</p>`
+       <div class="tablewrap"><table class="ro popt"><thead><tr><th>BMI</th><th class="num">Share</th><th class="num">Med. A</th><th class="num">Med. B</th><th class="num">Agree ±${thr}</th><th class="num">A higher</th><th class="num">B higher</th></tr></thead><tbody>` +
+      sm.byBmi.map((c) => `<tr><td>${c.label}</td><td class="num">${pct(c.share)}</td><td class="num">${fmt1(c.medA)}</td><td class="num">${fmt1(c.medB)}</td><td class="num">${c.n >= 20 ? pct(c.agree) : "–"}</td><td class="num">${c.n >= 20 ? pct(c.aHigher) : "–"}</td><td class="num">${c.n >= 20 ? pct(c.bHigher) : "–"}</td></tr>`).join("") +
+      `</tbody></table></div><p class="small muted">Share: of US adult ${who}. Medians in mm. Agree: % of the row whose two upper limits are within ${thr} mm of each other. A higher / B higher: % whose limit by that model is at least ${thr} mm above the other's. All among people where both models apply; rows with fewer than 20 people show –. Each sampled person stands for the same share of US adults, so these are population estimates, without confidence intervals.</p>`
     : `<p>These two models never apply to the same people here. Pick another pair.</p>`;
 }
 
