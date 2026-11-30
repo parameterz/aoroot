@@ -393,8 +393,9 @@ export function runAll(opts = {}) {
     // Population-page view settings in the hash.
     const h = decodeHash("#pop=m&px=bmi&pv=diff&ma=patel2022.bsar&mb=patel2022.ht&thr=5&site=sov");
     check("hash: population settings round trip", h.errors.length === 0 && encodeHash(h.state) === "#site=sov&pop=m&px=bmi&pv=diff&ma=patel2022.bsar&mb=patel2022.ht&thr=5", encodeHash(h.state) + " " + h.errors.join(";"));
-    const bad = decodeHash("#pop=x&px=age&pv=pie&ma=lang2015&thr=40");
+    const bad = decodeHash("#pop=x&px=shoe&pv=pie&ma=lang2015&thr=40");
     check("hash: bad population settings reported", bad.errors.length === 5 && bad.state.view.thr === 3 && bad.state.view.px === "wt", bad.errors.join("; "));
+    check("hash: population age axis", decodeHash("#px=age").state.view.px === "age" && encodeHash(decodeHash("#px=age").state) === "#px=age");
     check("hash: population defaults omitted", encodeHash(decodeHash("#sex=f&px=wt&pv=lim&thr=3").state) === "#sex=f");
     // The real sample (Node runner passes it; the browser test page skips this).
     if (opts.sample) {

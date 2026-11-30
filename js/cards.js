@@ -489,7 +489,7 @@ export function drawExploreChart(svg, series, patient, opts = {}) {
  * sketching), with sketched axes to match the site. Optional reference lines, curves (the
  * patient's models swept across the axis) and a patient dot.
  *
- * pts:    [{ x, y, cls, shape: "c"|"s", dx }]   dx = pixel nudge for repeated rows
+ * pts:    [{ x, y, cls, shape: "c"|"s", dx, jx }]   dx = pixel nudge for repeated rows; jx = spread in x units (whole-year ages)
  * opts:   { xDomain, yDomain, xLabel, yLabel, fmtY, marks: [{ x, label }], hlines: [{ y, cls }],
  *           curves: [{ pts: [{ x, y }], cls, style }], patient: { x, y, label } | null, height }
  * @returns {{ X, Y, Xinv, Yinv, plot, W, H, pos: { px, py }[] }}
@@ -535,7 +535,7 @@ export function drawPopChart(svg, pts, opts) {
   const pos = [];
   const r = narrow ? 2.1 : 2.5;
   for (const p of pts) {
-    const px = X(p.x) + (p.dx ?? 0), py = Y(p.y);
+    const px = X(p.x + (p.jx ?? 0)) + (p.dx ?? 0), py = Y(p.y);
     pos.push({ px, py });
     if (p.x < x0 || p.x > x1 || p.y < y0 || p.y > y1) continue;
     const k = `${p.cls}|${p.shape}`;

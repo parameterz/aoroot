@@ -129,7 +129,7 @@ function render() {
     `<p class="legend-note small muted">solid: equation · dashed: ratio · dotted: no body size (one range per sex) · faded: outside the study's range ·
       ${axis === "age" ? "height and weight" : axis === "ht" ? "age, sex and weight" : "height, age and sex"} held at this patient's values${axis === "wt" ? " · BMI marked along the top" : ""}.
       Axis limits: ${esc(POPULATION_SOURCE)}.</p>`;
-  document.getElementById("poplink").href = `population.html${esc(encodeHash({ ...state, view: { ...view, sel: null, site, pop: p.sex, px: axis === "age" ? "wt" : axis } }))}`.replace(/&amp;/g, "&");
+  document.getElementById("poplink").href = `population.html${esc(encodeHash({ ...state, view: { ...view, sel: null, site, pop: p.sex, px: axis } }))}`.replace(/&amp;/g, "&");
 }
 
 function caption(axis, p) {

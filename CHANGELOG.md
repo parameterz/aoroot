@@ -17,6 +17,17 @@ clinical calculator:
 Each reference also keeps its own history in its registry file
 (`registry/*.js`); entries here name the reference version a release includes.
 
+## [1.7.0] - 2026-11-30
+
+### Added
+
+- Population page: **age** on the "Against" axis (`px=age`; issue #16), beside
+  weight, BMI and height. Shows where sex-only (absolute) limits part ways with
+  age-aware models: mostly in the young. Whole-year ages are spread by a fixed
+  fraction of a year so they don't stack in stripes; NHANES records everyone 80
+  or older as 80, and the chart says so. The patient's models sweep across age,
+  and explore's link to this page keeps its age axis.
+
 ## [1.6.0] - 2026-11-30
 
 ### Added

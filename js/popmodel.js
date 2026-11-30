@@ -110,8 +110,8 @@ export function collapse(pts) {
 }
 
 /** x value of a body on an axis. */
-export const X_OF = { wt: (b) => b.weight_kg, bmi: (b) => b.bmi, ht: (b) => b.height_cm };
-export const X_LABEL = { wt: "Weight (kg)", bmi: "BMI (kg/m²)", ht: "Height (cm)" };
+export const X_OF = { wt: (b) => b.weight_kg, bmi: (b) => b.bmi, ht: (b) => b.height_cm, age: (b) => b.age };
+export const X_LABEL = { wt: "Weight (kg)", bmi: "BMI (kg/m²)", ht: "Height (cm)", age: "Age (years)" };
 
 /** Quantile of a numeric array (linear interpolation). */
 export function quantile(xs, p) {
