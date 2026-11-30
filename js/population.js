@@ -1,6 +1,7 @@
 // Population page: "the same references, a population perspective". About 3,000 US adults
 // (NHANES 2021–2023, self-weighting sample), each scored with the site's own engine; pick
-// two models and see where they agree and for whom they don't. Settings live in the hash
+// two models and see where they agree and for whom they don't. Color means the role
+// (A orange, B blue), not the reference: any pair, even two models of one reference, contrasts. Settings live in the hash
 // (site, pop, px, pv, ma, mb, thr, ro; see lib/state.js), so a link opens an exact view.
 
 import registry from "../registry/index.js";
@@ -87,9 +88,9 @@ function render() {
     `<div class="ctl"><span class="ctl-lbl">Adults</span>${seg("pop", [["female", "women"], ["male", "men"]], sex)}</div>` +
     `<div class="ctl"><span class="ctl-lbl">Against</span>${seg("px", [["wt", "weight"], ["bmi", "BMI"], ["ht", "height"]], axis)}</div>` +
     `<div class="ctl"><span class="ctl-lbl">Show</span>${seg("pv", [["lim", "both limits"], ["diff", "A − B"]], v.pv)}</div>` +
-    `<div class="ctl models"><label class="msel"><span class="ctl-lbl"><span class="shape c g-c${mA.refIndex}" aria-hidden="true"></span> Model A</span>
+    `<div class="ctl models"><label class="msel"><span class="ctl-lbl"><span class="shape c role-a" aria-hidden="true"></span> Model A</span>
         <select name="ma">${optgroups(A, B)}</select></label>
-      <label class="msel"><span class="ctl-lbl"><span class="shape s g-c${mB.refIndex}" aria-hidden="true"></span> Model B</span>
+      <label class="msel"><span class="ctl-lbl"><span class="shape s role-b" aria-hidden="true"></span> Model B</span>
         <select name="mb">${optgroups(B, A)}</select></label>
       <button type="button" class="pf" id="swap" title="Swap A and B">swap</button></div>` +
     `<div class="ctl"><label><span class="ctl-lbl">Threshold</span> <select name="thr">${[1, 2, 3, 4, 5].map((t) => `<option value="${t}" ${v.thr === t ? "selected" : ""}>${t} mm</option>`).join("")}</select></label>
@@ -107,7 +108,7 @@ function render() {
   if (v.pv === "diff") {
     pts = both.map((r) => { const d = r.vals[A].uln - r.vals[B].uln;
       return { x: xOf(r.body), y: d, row: r, dx: nudge(r), shape: "c",
-        cls: d >= thr ? `g-c${mA.refIndex} hi` : d <= -thr ? `g-c${mB.refIndex} hi` : "neutral" }; });
+        cls: d >= thr ? `role-a hi` : d <= -thr ? `role-b hi` : "neutral" }; });
     const ds = pts.map((q) => q.y);
     const lo = Math.min(quantile(ds, 0.005), -thr - 1), hi = Math.max(quantile(ds, 0.995), thr + 1);
     yDomain = [Math.floor(lo), Math.ceil(hi)];
@@ -115,9 +116,9 @@ function render() {
     hlines = [{ y: 0, cls: "zero" }, { y: thr, cls: "thr" }, { y: -thr, cls: "thr" }];
   } else {
     seenRow.clear();
-    const ptsA = both.map((r) => ({ x: xOf(r.body), y: r.vals[A].uln, row: r, dx: nudge(r), shape: "c", cls: `g-c${mA.refIndex} ma` }));
+    const ptsA = both.map((r) => ({ x: xOf(r.body), y: r.vals[A].uln, row: r, dx: nudge(r), shape: "c", cls: `role-a ma` }));
     seenRow.clear();
-    const ptsB = both.map((r) => ({ x: xOf(r.body), y: r.vals[B].uln, row: r, dx: nudge(r), shape: "s", cls: `g-c${mB.refIndex} mb` }));
+    const ptsB = both.map((r) => ({ x: xOf(r.body), y: r.vals[B].uln, row: r, dx: nudge(r), shape: "s", cls: `role-b mb` }));
     pts = [...ptsA, ...ptsB];
     const ys = pts.map((q) => q.y);
     yDomain = [Math.floor(quantile(ys, 0.005)) - 1, Math.ceil(quantile(ys, 0.995)) + 1];
@@ -138,7 +139,7 @@ function render() {
       const at = (s) => s.pts.filter(Boolean).reduce((a, b) => (Math.abs(toX(b.x) - px) < Math.abs(toX(a.x) - px) ? b : a));
       ptY = at(sA).uln - at(sB).uln; ptLabel = `patient ${ptY >= 0 ? "+" : ""}${ptY.toFixed(1)}`;
     } else if (v.pv !== "diff") {
-      for (const [s, m] of [[sA, mA], [sB, mB]]) if (s) curves.push({ pts: s.pts.map((q) => q && { x: toX(q.x), y: q.uln }), cls: `g-c${m.refIndex}`, style: styleOf(m.method) });
+      for (const [s, m, role] of [[sA, mA, "role-a"], [sB, mB, "role-b"]]) if (s) curves.push({ pts: s.pts.map((q) => q && { x: toX(q.x), y: q.uln }), cls: role, style: styleOf(m.method) });
       const yv = state.y[site];
       if (yv != null) { ptY = yv; ptLabel = fmtObserved(yv, units); }
     }
@@ -167,8 +168,8 @@ function render() {
        ? `Each dot is one US adult: model A's upper limit minus model B's. Colored past ±${thr} mm, where the two disagree by at least that much.`
        : `Each dot is one US adult, twice: circles are model A's upper limit for them, squares are model B's.`}</p>`;
   const legend = v.pv === "diff"
-    ? `<span><i class="shape c g-c${mA.refIndex}"></i> A ≥ ${thr} mm above B</span><span><i class="shape c g-c${mB.refIndex}"></i> B ≥ ${thr} mm above A</span><span><i class="shape c neutral"></i> within ${thr} mm</span>`
-    : `<span><i class="shape c g-c${mA.refIndex}"></i> A: ${esc(mA.label)}</span><span><i class="shape s g-c${mB.refIndex}"></i> B: ${esc(mB.label)}</span>`;
+    ? `<span><i class="shape c role-a"></i> A ≥ ${thr} mm above B</span><span><i class="shape c role-b"></i> B ≥ ${thr} mm above A</span><span><i class="shape c neutral"></i> within ${thr} mm</span>`
+    : `<span><i class="shape c role-a"></i> A: ${esc(mA.label)}</span><span><i class="shape s role-b"></i> B: ${esc(mB.label)}</span>`;
   document.getElementById("legend").innerHTML = legend +
     (curves.length ? `<span class="small muted">lines: this patient${v.pv === "diff" ? "'s A − B" : "'s two models"} across ${X_LABEL[axis].replace(/ \(.*/, "").toLowerCase()}</span>` : "") +
     (offAxis ? `<span class="small muted">${offAxis} dot${offAxis > 1 ? "s" : ""} beyond the axes not drawn (still counted)</span>` : "");

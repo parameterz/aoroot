@@ -470,7 +470,10 @@ button.linkbtn:hover { text-decoration: underline; }
 /* keep a value and its unit on one line (e.g. "41 mm" in the site headings) */
 .nowrap { white-space: nowrap; }
 
-/* Population page */
+/* Population page. Color = role, not reference: A orange, B blue (validated pair, both themes). */
+:root { --pa: #c4501a; --pb: #1f5fa6; }
+@media (prefers-color-scheme: dark) { :root { --pa: #e8763c; --pb: #5f9be0; } }
+.role-a { color: var(--pa); } .role-b { color: var(--pb); }
 svg.pop g.dots path { fill: currentColor; stroke: none; }
 svg.pop g.dots.ma path, svg.pop g.dots.mb path { opacity: .42; }
 svg.pop g.dots.neutral { color: var(--rule); } svg.pop g.dots.neutral path { opacity: .55; }
@@ -492,3 +495,6 @@ i.shape.neutral { color: var(--rule); }
 .msel select { width: auto; }
 .msel select, .controls select { font: inherit; font-size: 14px; max-width: 15em; }
 .popnote { margin: 14px 2px 0; max-width: 80ch; }
+/* On the population page blue means model B, so the patient's dot and label wear ink. */
+svg.pop .g-dot { color: var(--ink); }
+svg.pop text.pt { fill: var(--ink); }
