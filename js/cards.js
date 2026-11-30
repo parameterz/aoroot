@@ -483,3 +483,99 @@ export function drawExploreChart(svg, series, patient, opts = {}) {
   svg.appendChild(cross);
   return { X, Xinv, Y, plot: { l: m.l, r: W - m.r, t: m.t, b: H - m.b }, W, H, cross };
 }
+
+/**
+ * Population chart (population.html): one dot per person, plain SVG (thousands of marks; no
+ * sketching), with sketched axes to match the site. Optional reference lines, curves (the
+ * patient's models swept across the axis) and a patient dot.
+ *
+ * pts:    [{ x, y, cls, shape: "c"|"s", dx }]   dx = pixel nudge for repeated rows
+ * opts:   { xDomain, yDomain, xLabel, yLabel, fmtY, marks: [{ x, label }], hlines: [{ y, cls }],
+ *           curves: [{ pts: [{ x, y }], cls, style }], patient: { x, y, label } | null, height }
+ * @returns {{ X, Y, Xinv, Yinv, plot, W, H, pos: { px, py }[] }}
+ */
+export function drawPopChart(svg, pts, opts) {
+  const W = Math.max(300, Math.round(svg.getBoundingClientRect().width) || 760);
+  const narrow = W < 600;
+  const H = opts.height ?? (narrow ? 380 : 460);
+  const m = { l: narrow ? 40 : 58, r: 14, t: opts.marks?.length ? 28 : 12, b: 46 };
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.replaceChildren();
+  const R = rough.svg(svg);
+  const fmtY = opts.fmtY ?? ((v) => `${v}`);
+  const [x0, x1] = opts.xDomain, [y0, y1] = opts.yDomain;
+  const X = (v) => m.l + ((v - x0) / (x1 - x0)) * (W - m.l - m.r);
+  const Y = (v) => H - m.b - ((v - y0) / (y1 - y0)) * (H - m.t - m.b);
+  const Xinv = (px) => x0 + ((px - m.l) / (W - m.l - m.r)) * (x1 - x0);
+
+  const yStep = niceStep(y1 - y0, narrow ? 6 : 8);
+  for (let v = Math.ceil(y0 / yStep) * yStep; v <= y1 + 1e-9; v += yStep) {
+    svg.appendChild(el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), class: "grid" }));
+    svg.appendChild(el("text", { x: m.l - 8, y: Y(v) + 5, "text-anchor": "end", class: "tick" }, fmtY(Math.round(v * 10) / 10)));
+  }
+  const xStep = niceStep(x1 - x0, narrow ? 5 : 9);
+  for (let v = Math.ceil(x0 / xStep) * xStep; v <= x1 + 1e-9; v += xStep)
+    svg.appendChild(el("text", { x: X(v), y: H - m.b + 20, "text-anchor": "middle", class: "tick" }, `${Math.round(v * 10) / 10}`));
+  for (const mk of opts.marks ?? []) {
+    if (mk.x < x0 || mk.x > x1) continue;
+    svg.appendChild(el("line", { x1: X(mk.x), x2: X(mk.x), y1: m.t - 4, y2: H - m.b, class: "mark" }));
+    svg.appendChild(el("text", { x: X(mk.x), y: m.t - 9, "text-anchor": "middle", class: "marklbl" }, mk.label));
+  }
+  for (const h of opts.hlines ?? []) {
+    if (h.y < y0 || h.y > y1) continue;
+    svg.appendChild(el("line", { x1: m.l, x2: W - m.r, y1: Y(h.y), y2: Y(h.y), class: h.cls }));
+  }
+  put(svg, "g-rule", R.line(m.l, H - m.b, W - m.r, H - m.b, { stroke: "currentColor", strokeWidth: 1, roughness: 0.6, seed: 2 }));
+  put(svg, "g-rule", R.line(m.l, m.t, m.l, H - m.b, { stroke: "currentColor", strokeWidth: 1, roughness: 0.6, seed: 4 }));
+  svg.appendChild(el("text", { x: (m.l + W - m.r) / 2, y: H - 6, "text-anchor": "middle", class: "axis" }, opts.xLabel ?? ""));
+  if (opts.yLabel) svg.appendChild(el("text", { x: 12, y: (m.t + H - m.b) / 2, "text-anchor": "middle", class: "axis", transform: `rotate(-90 12 ${(m.t + H - m.b) / 2})` }, opts.yLabel));
+
+  // Dots: one <path> per class+shape group keeps thousands of marks light.
+  const groups = new Map();
+  const pos = [];
+  const r = narrow ? 2.1 : 2.5;
+  for (const p of pts) {
+    const px = X(p.x) + (p.dx ?? 0), py = Y(p.y);
+    pos.push({ px, py });
+    if (p.x < x0 || p.x > x1 || p.y < y0 || p.y > y1) continue;
+    const k = `${p.cls}|${p.shape}`;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(p.shape === "s"
+      ? `M${(px - r).toFixed(1)},${(py - r).toFixed(1)}h${2 * r}v${2 * r}h${-2 * r}z`
+      : `M${(px - r).toFixed(1)},${py.toFixed(1)}a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0`);
+  }
+  for (const [k, ds] of groups) {
+    const [cls, shape] = k.split("|");
+    const g = el("g", { class: `dots ${cls} sh-${shape}` });
+    g.appendChild(el("path", { d: ds.join("") }));
+    svg.appendChild(g);
+  }
+
+  // Curves over the cloud (the patient's models), with a surface halo so they read on dots.
+  for (const c of opts.curves ?? []) {
+    const ok = c.pts.filter((q) => q && q.x >= x0 && q.x <= x1 && q.y >= y0 && q.y <= y1);
+    if (ok.length < 2) continue;
+    const d = "M" + ok.map((q) => `${X(q.x).toFixed(1)},${Y(q.y).toFixed(1)}`).join("L");
+    const g = el("g", { class: `${c.cls} ls-${c.style} popcurve` });
+    g.appendChild(el("path", { d, class: "halo" }));
+    g.appendChild(el("path", { d, class: "ln" }));
+    svg.appendChild(g);
+  }
+  if (opts.patient && opts.patient.x >= x0 && opts.patient.x <= x1) {
+    const P = opts.patient;
+    svg.appendChild(el("line", { x1: X(P.x), x2: X(P.x), y1: m.t, y2: H - m.b, class: "guide" }));
+    if (P.y != null && P.y >= y0 && P.y <= y1) {
+      put(svg, "g-dot", R.circle(X(P.x), Y(P.y), 13, { stroke: "currentColor", strokeWidth: 1.4, fill: "currentColor", fillStyle: "solid", roughness: 1.1, seed: 9 }));
+      const right = X(P.x) < W - m.r - 90;
+      svg.appendChild(el("text", { x: X(P.x) + (right ? 12 : -12), y: Y(P.y) - 10, "text-anchor": right ? "start" : "end", class: "pt" }, P.label));
+    }
+  }
+  const cross = el("circle", { r: 6, class: "popsel", visibility: "hidden" });
+  svg.appendChild(cross);
+  return { X, Y, Xinv, plot: { l: m.l, r: W - m.r, t: m.t, b: H - m.b }, W, H, pos, cross };
+}
+
+function niceStep(span, target) {
+  const raw = span / target, mag = 10 ** Math.floor(Math.log10(raw));
+  return [1, 2, 2.5, 5, 10].map((k) => k * mag).find((s) => s >= raw) ?? 10 * mag;
+}
