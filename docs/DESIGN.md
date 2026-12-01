@@ -881,14 +881,28 @@ Not started; recorded so the site's code choices point the same way.
 
 ## Roadmap
 
-Open work lives in GitHub issues; this list is the map, the issues hold the detail.
+Open work lives in GitHub issues, grouped by milestone; this list is the map,
+the issues hold the detail.
 
-- **Population page:** diameter view, one diameter across every body (#17);
+**Milestone: ASE 2027** (ready for people arriving from the poster)
+
+- Flag when the patient is outside models' body-size ranges (#22).
+- First-visit path: land on the clinical answer; test it cold on colleagues (#23).
+- Privacy-friendly usage counter (#24).
+- Make verification visible on each reference (#26).
+
+**Milestone: Later**
+
+- Serial change: is it growing? (#21; see "Serial studies" above).
+- API groundwork: audit math in page code, then an API design doc (#25; see
+  "Direction: an API" above).
+
+**Unscheduled**
+
+- Population page: diameter view, one diameter across every body (#17);
   height × BMI heatmap of A − B (#18).
-- **Explore:** fading by each paper's reported cohort range (tabled; to be
-  logged as an issue when taken up); what-if sliders.
-- **Results:** serial studies (parked, see above).
-- **Housekeeping:** a registry-wide smoke test (every site, convention and model
+- Explore: fading by each paper's reported cohort range (tabled; to be logged
+  as an issue when taken up); what-if sliders.
+- Housekeeping: a registry-wide smoke test (every site, convention and model
   through the curve and population code; today the full-sample pass covers the
   sinuses).
-- **Later:** the API, with the site as its client (see above).
