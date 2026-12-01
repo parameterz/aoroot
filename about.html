@@ -36,8 +36,11 @@
   <p>Enter sex, age, height and (optionally) weight, then any of the four standard sites: annulus, sinuses of Valsalva, sinotubular junction and ascending aorta.
     Each reference that covers that site and measurement convention returns its predicted value, normal range, z-score and percent of predicted.
     There is no default or "headline" reference: the references disagree, sometimes by more than a z of 1, and the comparison is the point.</p>
-  <p>Charts show the same patient as a share of what each reference expects, and how each reference's prediction changes with height or age.
+  <p>Charts show the same patient as a share of what each reference expects.
     Risk and surgical thresholds indexed to height (Desai 2026) are shown for context, alongside a cardiac MRI upper limit of normal (Tavolinejad 2025).</p>
+  <p>Two more pages look behind the numbers.
+    <a href="explore.html">Explore</a> puts every model that applies to the patient on one chart, across height, age or weight, to show why the references disagree.
+    <a href="population.html">Population</a> scores about 3,000 US adults (NHANES 2021–2023) with two models at a time, to show how often, and for whom, the choice of reference changes the answer.</p>
 </section>
 
 <section class="card">
@@ -45,7 +48,8 @@
   <ul>
     <li><b>A normal range is required.</b> A reference is included only if the paper gives a spread (an SD, SEE or published limit). Mean-only equations are left out, because a predicted value with no range invites misreading.
       Where only a percentile limit is printed, the SD is backed out from it if a normal distribution looks reasonable, and that check is written in the reference's notes.</li>
-    <li><b>Body size, not size alone.</b> Sex-only absolute values are not shown; every model adjusts for body size, age or both.</li>
+    <li><b>Body size, not sex alone.</b> References are scored with models that adjust for body size, age or both.
+      Sex-only absolute values, including the ASE/EACVI 2015 guideline's, are shown apart as an <i>unadjusted comparison</i>, without a z-score, so it is plain when they disagree with the size-adjusted references.</li>
     <li><b>Race and ethnicity are never an input.</b> Each study's population is described on the references page in the paper's own words.
       Where a paper publishes separate equations by population, you can choose among them as a view option.</li>
     <li><b>Every number is traceable.</b> Each coefficient, SD and limit is stored with the table or page it came from, checked by hand against the publication,

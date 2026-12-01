@@ -17,6 +17,25 @@ clinical calculator:
 Each reference also keeps its own history in its registry file
 (`registry/*.js`); entries here name the reference version a release includes.
 
+## [1.7.1] - 2026-11-30
+
+### Fixed
+
+- About page and README no longer say sex-only (absolute) values aren't shown;
+  they have been, as the unadjusted comparison, since 1.4.0.
+- About page and README describe the explore and population pages.
+
+### Changed
+
+- Docs brought up to date with the site: `docs/DESIGN.md` file map, explore and
+  population sections (including the rationale for the 3 mm agreement
+  threshold), a short note on the planned API, and the roadmap; README
+  screenshot retaken.
+- Removed two stray R session files from `analysis/` on `main`; `.gitignore`
+  now keeps R session files out.
+
+No numbers change.
+
 ## [1.7.0] - 2026-11-30
 
 ### Added

@@ -36,27 +36,50 @@ lib/covariates.js        the only variables references may use; BSA formulas; un
 lib/evaluator.js         all the math: score(), impliedExponent(), notesFor()
 lib/conventions.js       measurement conventions; ASE_DEFAULT; modelsForSite()
 lib/thresholds.js        Desai / guideline risk thresholds; Tavolinejad CMR context
+lib/body.js              BMI classes and the body-build banner logic
+lib/population.js        NHANES adult ranges used as chart-axis guardrails
 lib/validate.js          schema check, no dependencies
-lib/state.js             URL hash state
-lib/describe.js          equation and model wording for display
-js/                      page code (cards.js, curve.js, references.js, ...)
+lib/state.js             URL hash state, shared by every page
+lib/describe.js          equation, model and report wording; row order; isUnadjusted
+lib/version.js           site version (single source)
+js/form.js               input form
+js/results.js, cards.js  results page and its cards
+js/sheet.js              per-reference bottom sheet on results
+js/curve.js              per-model curve series (explore page and the sheet)
+js/explore.js            explore page
+js/popmodel.js           scores the NHANES sample (no DOM, tested in Node)
+js/population.js         population page
+js/references.js         references and review pages
 css/site.css             hand-written CSS, @font-face
 fonts/                   self-hosted woff2 + SIL OFL licenses
+vendor/                  rough.js (MIT)
+data/nhanes_sample.json  1,500 NHANES adults per sex for the population page
 index.html               input form
-results.html             comparison tables and cards
+results.html             "what does this patient have?": cards, table, report text
+explore.html             "the story behind the numbers": every model on one chart
+population.html          "the same references, a population perspective"
 references.html          references page for visitors (equations, sources, notes, tests)
 review.html              curator review page: same content plus ticks, comments,
                          copy-summary; unlinked, noindex (js/references.js, data-mode)
 about.html               about, reference policy, how to cite (version from lib/version.js)
+404.html, devereux/      custom 404 and the stub for legacy Devereux links
 og.png                   1200×630 link-preview image; source docs/og-card.html
 tests/cases.js           shared test logic
 tests/run.js             node tests/run.js (exit code 1 on failure)
 tests.html               same tests in the browser
-package.json             { "type": "module" } only
+archive/devereux.py      the 2013 site's Devereux code (source of independent tests)
+docs/                    this file; dev-staging-notes.md (staging idea, not set up)
+CHANGELOG.md, LICENSE*, LICENSING.md
+package.json             { "type": "module" } plus the license expression
 ```
 
-Possible later: `lib/schema.js` JSDoc typedefs for editor autocomplete; a
-GitHub Action running `node tests/run.js` on push.
+Not on `main`: the NHANES poster analysis (Node and R scripts) lives on the
+`analysis` branch, with its data and outputs kept out of git.
+`data/nhanes_sample.json` is exported from there (`04_export_sample.R`).
+
+Possible later: `lib/schema.js` JSDoc typedefs for editor autocomplete. A
+GitHub Action running `node tests/run.js` on push was considered and tabled:
+the registry rarely changes once set.
 
 ### Registry rules (also at the top of `_template.js`)
 
@@ -107,6 +130,8 @@ GitHub Action running `node tests/run.js` on push.
   (e.g. Yao population; Campens DuBois vs Haycock).
 - **Notes for groups of models:** `appliesTo: { match: "<regex on model id>" }`,
   resolved by `notesFor(ref, model)`.
+- **Version numbers:** "entry 0.4.0" in this file means a registry entry's own
+  `entryVersion`; "v1.4.0" means the site release.
 - **Model `status`:** `ok` | `caution` (shown with a warning) | `suppressed`
   (hidden).
 - **Verification status:** `draft` | `reviewed` | `verified`. Drafts are
@@ -193,8 +218,8 @@ labels itself. They are set apart everywhere they appear:
   size-adjusted models." Counts models (rows with a range), not references, and
   ignores the filter. Majority rule for the size-adjusted side; silent when the
   sides agree or one is missing.
-- **Patient on the curve:** each such reference gets a second series, flat
-  against height, drawn dotted with its own legend key. Left out of the risk
+- **Curves** (explore page and the reference sheet): each such model is its own
+  series, flat against height and weight, drawn dotted. Left out of the risk
   thresholds' ULN band.
 - **Report:** nothing is ticked by default, so a sex-only verdict never reaches
   the report text unless chosen; its clause then reads "…% of predicted for sex".
@@ -241,7 +266,7 @@ curve legend puts a reference's unadjusted line first too.
 - No identifiers in the form. One-line note: "links contain the values you
   entered."
 - **The per-site comparison table is the full record** (the charts lead; see
-  "Results layout (planned)" below). No headline card and no default
+  "Results layout" below). No headline card and no default
   reference: every reference is shown as an equal, with alternatives and SD
   variants as menus, "Why?" notes, and Copy for report by ticking rows
   (detail chips in the report card).
@@ -293,11 +318,9 @@ carried by the sketch alone. **Fonts self-hosted:** 9 latin woff2 files
 
 **Wish list:**
 
-- Collapse cards per site (table always visible). The curve card collapses
-  by default under the planned results layout.
 - Implied exponent as a line under each model, next to the exponents AHI (1.0)
   and CSAH (0.5) assume.
-- What-if exploration (below), lighter version as buttons on the curve card.
+- What-if exploration (below), most naturally on the explore page.
 - Teaching pearls (below).
 - **Source counts in the convention menus**, e.g. "L–L · end-diastole
   (6 sources)": computed from the registry at page load, counting references
@@ -305,7 +328,7 @@ carried by the sketch alone. **Fonts self-hosted:** 9 latin woff2 files
   models. Options with 0 sources shown disabled.
 - Serial studies (parked, below).
 
-### Results layout (built Nov 2026, branch `results-layout`)
+### Results layout (v1.1.0)
 
 In use, the charts get read far more than the numbers, and on a phone the %
 predicted chart sits a long scroll down. Principle: **overview first, then
@@ -315,9 +338,9 @@ details on demand.**
 
 1. **% predicted** first: the across-reference overview, and the place to
    choose a reference.
-2. **Patient on the curve**, **collapsed by default** ("Compare curves").
-   Keeps its legend chips and the height / age axis switch; opening it is an
-   opt-in to the overlay.
+2. **Patient on the curve**: collapsed by default in v1.1.0; since v1.5.0 a
+   link to the explore page carrying the patient and site (opening on the
+   weight axis when BMI is ≥ 30 or < 18.5).
 3. **Risk thresholds**, with the chart moved to the top of the card.
 4. **Comparison table** last: still the full record, with the equations and
    the "Why?" notes.
@@ -365,7 +388,7 @@ details on demand.**
   `aria-controls`); focus moves into the sheet on open and back to the row on
   close.
 - If a filter chip hides the selected reference, close the sheet.
-- Print stylesheet: expand the curve card, hide the sheet.
+- Print stylesheet: hide the sheet.
 - `prefers-reduced-motion`: no slide animation.
 - Test swipe-to-close on a real phone early; if it feels fiddly, ✕, Back and
   tapping the row again are enough.
@@ -641,8 +664,8 @@ many labs still report against, included so it sits beside references that
 model age and body size.
 
 - **Models (8), all `caution`:** BSA-indexed and absolute mean ± SD by sex
-  (DuBois assumed). Absolute models added back in 0.4.0 as the unadjusted
-  comparison. The guideline never says what the ± is (note `plus-minus`,
+  (DuBois assumed). Absolute models added back in entry 0.4.0 (v1.4.0) as
+  the unadjusted comparison. The guideline never says what the ± is (note `plus-minus`,
   which also warns against reading mean ± 1 SD as the normal range).
 - Conventions not stated in the table; mapped to the guideline's own
   recommendations, so it appears at the default conventions only.
@@ -688,7 +711,7 @@ L–L end-diastole; DuBois BSA.
 
 - **Table 3 models:** BSA- and height-indexed mean ± SD by sex and age group
   (`[18, 41)`, `[41, 66)`, `[66, ∞)`). The 9 absolute models are shown
-  (since 0.4.0) as the unadjusted comparison.
+  (since entry 0.4.0, v1.4.0) as the unadjusted comparison.
 - **Figure 2/3 nomograms (6):** SoV vs BSA and height per age group, sexes
   pooled. SD = (printed ULN − fit) / 1.96 via `fromLimits`. Height nomograms
   are `caution` (coefficients printed to 2–3 decimals).
@@ -711,7 +734,7 @@ excluded (mean BMI 26.4). DuBois BSA.
 - Annulus I–I mid-systole; SoV, STJ, proximal AAo L–L ED (the defaults).
 - **Models (8 shown), Table 2:** height- and BSA-indexed mean ± SD by sex;
   height-indexed is the default row.
-- **Absolute models (4)** shown (since 0.3.0) as the unadjusted comparison;
+- **Absolute models (4)** shown (since entry 0.3.0, v1.4.0) as the unadjusted comparison;
   they also carry the paper's only printed z-scores, used as `paper` tests.
 - **Normality check:** mean + 1.96 SD within 0.07 cm of the printed P97.5 in
   every row (slightly long upper tail).
@@ -759,12 +782,12 @@ adults, propensity-matched for sex and age; ages 18–79; BMI < 30.
   percentile quantile regression only, no central value), and a mid-ascending
   level the site doesn't have.
 
-## Explore page (v1.5.0, branch `explore-page`)
+## Explore page (v1.5.0)
 
 Split of purpose: **results** answers "what does this patient have?"; **explore**
 tells the story behind those numbers: the patient seen through every reference,
-charted across height, age or weight (a lens, not a change to the patient). It is the landing page for teaching
-links and poster QR codes.
+charted across height, age or weight (a lens, not a change to the patient). It
+is the landing page for teaching links and poster QR codes.
 
 - **The unit is a model, not a reference.** Every model that applies to the
   patient (site, convention, sex, age group, choices) is a series keyed
@@ -789,37 +812,83 @@ links and poster QR codes.
 - **Read values on the chart** (`ro=1`, off by default): crosshair, dots and a
   value box while hovering or dragging, gone on release. Off by default so a
   teaching link opens with nothing over the lines while someone points at them.
-- **Next:** fading from each paper's reported cohort ranges where no validity
-  limit is stated (labeled "outside the study cohort"); an NHANES population
-  view (one dot per US adult, that person's upper limit by one method);
-  what-if sliders.
+- **Links out:** "This patient among US adults" opens the population page with
+  the patient and the site.
+- **Tabled:** fading each line outside its paper's reported cohort range where
+  no validity limit is stated (labeled "outside the study cohort"). Reasoning
+  against urgency: most readers know references come from normal populations,
+  which rarely include the severely obese.
 
-## Population page (v1.6.0, branch `population-page`)
+## Population page (v1.6.0; age axis v1.7.0)
 
 Results: what does this patient have? Explore: this patient through every
 reference. **Population: all of us through one or two references** — how often,
 and for whom, the choice of reference changes the answer.
 
-- **Data:** `data/nhanes_sample.json`, 1,500 adults per sex, systematic PPS by
-  NHANES exam weight (`analysis/04_export_sample.R`), bodies only. Self-weighting,
-  so plain counts are population estimates. Repeated rows (correct under PPS) are
-  nudged a few pixels apart in the chart.
+- **Data:** `data/nhanes_sample.json`, 1,500 adults per sex from NHANES
+  2021–2023, systematic PPS by exam weight (`analysis/04_export_sample.R` on the
+  `analysis` branch), bodies only (age, height, weight). Self-weighting, so plain
+  counts are population estimates. Repeated rows (correct under PPS) are nudged a
+  few pixels apart in the chart; whole-year ages are spread by a fixed fraction
+  of a year; NHANES top-codes age at 80, and the chart says so.
 - **Scoring:** `js/popmodel.js` scores every person with every model at the site
   using `modelsForSite`/`applyChoices`/`score`, keyed `<ref>.<method>` like
   explore. Cached per site, sex, convention and picks, so switching models,
   axis, view or threshold costs nothing.
-- **Views:** both limits (A circles, B squares, colored by reference) or A − B
-  with ±threshold lines; colored past the threshold.
+- **Models:** A and B, default ASE 2015 ÷BSA vs Devereux 2012 height equation.
+  Color means the role, not the reference (A orange, B blue), so any pair
+  contrasts.
+- **Axis** (`px`): weight (default), BMI, height or age.
+- **Views:** both limits (A circles, B squares) or A − B with ±threshold lines;
+  colored past the threshold.
+- **Agreement threshold** (`thr`, 1–5 mm, default 3). Rationale for 3 mm: it is
+  about one reader's measurement error. WASE's interobserver variability
+  (10.9 ± 9.5% of a 30.8 mm mean SoV) works out to a mean absolute difference of
+  about 3.4 mm between observers, a single-reading error of about 3 mm. So two
+  upper limits within 3 mm differ by less than who held the calipers; 1 mm is
+  measurement noise, 2 mm close to it. Caveat: 3 mm is also about 0.8–1 SD of
+  sinus size within a sex, so references that "agree" can still split
+  borderline patients. Possible refinements (not built): a relative threshold
+  (3 mm is ~14% of the annulus but ~10% of the sinus) or a 2–3 mm "borderline"
+  tier.
 - **Numbers never rely on the picture:** summary sentence plus a BMI-class table.
+- **Collapse hints** when a cloud falls onto lines because a model (or A − B)
+  depends only on what's on the x-axis (absolute limits, height-only models
+  against height). Detected from the dots, so new models are covered too.
 - **Patient overlay** when the patient's sex matches the cloud: their A and B
   curves across the axis (or their A − B curve) and their measured diameter.
-- **Next:** see the roadmap below.
+- **Finding that shaped the page:** ASE 2015 absolute and Devereux's age + height
+  equation agree within 3 mm for about 90% of adults; the ASE BSA ratio is where
+  the disagreement lives.
+
+## Direction: an API, with the site as its client
+
+Not started; recorded so the site's code choices point the same way.
+
+- The engine (`score()`, the registry, `lib/`) is already DOM-free and tested in
+  Node, so it can move behind an API. The API would own all the math; clients
+  only ask and format, and never recompute.
+- Responses carry "receipts": engine version, entry version and the inputs
+  echoed back, so tests are tests of the API.
+- Three request types sketched: **Score**, **Curve**, **Catalog**.
+- Clients: hospital reporting/PACS clients would be minimal (z-score and %
+  predicted for a house reference); this site would become the demo client with
+  the comparisons and charts.
+- Before building: an API design doc, and an audit of the math that still runs
+  in page code (so new site features stay display-only and carry over).
+- Licensing already allows this: code AGPL-3.0, registry CC BY-NC-SA 4.0,
+  commercial use by separate license (`LICENSING.md`).
 
 ## Roadmap
 
 Open work lives in GitHub issues; this list is the map, the issues hold the detail.
 
-- **Population page:** age axis (#16), diameter view: one diameter, every body (#17), height × BMI heatmap of A − B (#18).
-- **Explore:** fading by each paper's reported cohort range where no validity limit is stated (tabled; to be logged as an issue when taken up).
-- **Housekeeping:** registry-wide smoke test for the curve and population code; DESIGN.md file map and README line for explore and population pages.
-- **Later:** the API, with the site as its client (see the earlier sections).
+- **Population page:** diameter view, one diameter across every body (#17);
+  height × BMI heatmap of A − B (#18).
+- **Explore:** fading by each paper's reported cohort range (tabled; to be
+  logged as an issue when taken up); what-if sliders.
+- **Results:** serial studies (parked, see above).
+- **Housekeeping:** a registry-wide smoke test (every site, convention and model
+  through the curve and population code; today the full-sample pass covers the
+  sinuses).
+- **Later:** the API, with the site as its client (see above).

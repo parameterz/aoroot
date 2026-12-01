@@ -1,2 +1,8 @@
 node_modules/
 .DS_Store
+
+# R session files (analysis lives on the `analysis` branch)
+.Rhistory
+.RData
+.RDataTmp
+.Rproj.user/
