@@ -52,7 +52,8 @@ js/population.js         population page
 js/references.js         references and review pages
 css/site.css             hand-written CSS, @font-face
 fonts/                   self-hosted woff2 + SIL OFL licenses
-vendor/                  rough.js (MIT)
+vendor/                  rough.js (MIT); GoatCounter count.js (ISC)
+js/count.js              page-view counter loader (live host only; see Usage counter)
 data/nhanes_sample.json  1,500 NHANES adults per sex for the population page
 index.html               input form
 results.html             "what does this patient have?": cards, table, report text
@@ -861,6 +862,19 @@ and for whom, the choice of reference changes the answer.
   equation agree within 3 mm for about 90% of adults; the ASE BSA ratio is where
   the disagreement lives.
 
+## Usage counter (v1.8.0, #24)
+
+GoatCounter (aoroot.goatcounter.com), cookie-free. `js/count.js` loads the
+vendored `vendor/goatcounter-count.js` only when the host is
+aoroot.parameterz.com, so local copies, githack previews and tests are never
+counted. Each view sends the path and query (never the `#`), the page's static
+title, referrer and screen width; patient values can't reach it. The About
+page's Privacy card says so. To stop counting your own visits, open
+`/#toggle-goatcounter` once per browser.
+
+Possible later: tag poster QR links (e.g. `?src=ase2027` before the `#`) so
+poster arrivals show up as their own entries.
+
 ## Direction: an API, with the site as its client
 
 Not started; recorded so the site's code choices point the same way.
@@ -888,7 +902,6 @@ the issues hold the detail.
 
 - Flag when the patient is outside models' body-size ranges (#22).
 - First-visit path: land on the clinical answer; test it cold on colleagues (#23).
-- Privacy-friendly usage counter (#24).
 - Make verification visible on each reference (#26).
 
 **Milestone: Later**
