@@ -17,6 +17,17 @@ clinical calculator:
 Each reference also keeps its own history in its registry file
 (`registry/*.js`); entries here name the reference version a release includes.
 
+## [1.8.0] - 2026-12-01
+
+### Added
+
+- Page-view counting with GoatCounter (#24): cookie-free, live site only, script
+  served from the site itself. Sends the page, its title, the referrer and
+  screen width; never anything after the `#`, so never patient values. About
+  page's Privacy section says what's counted.
+
+No numbers change.
+
 ## [1.7.1] - 2026-11-30
 
 ### Fixed

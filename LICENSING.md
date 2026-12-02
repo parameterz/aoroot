@@ -7,7 +7,7 @@ Copyright © 2026 Dan Dyar. aoroot is licensed in two parts.
 | **Code:** everything under `js/`, `lib/`, `css/`, `tests/`, the HTML pages, and build or helper scripts | [GNU Affero General Public License v3.0 or later](https://www.gnu.org/licenses/agpl-3.0.html) (AGPL-3.0-or-later) | [`LICENSE`](LICENSE) |
 | **Reference registry and written content:** everything under `registry/` (the curated reference entries, their notes, inclusion rules and change histories), the "Why?" and explanatory notes, page text, and images | [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-nc-sa/4.0/) (CC BY-NC-SA 4.0) | [`LICENSE-DATA`](LICENSE-DATA) |
 
-Third-party parts keep their own licenses: rough.js (MIT, `vendor/LICENSE-roughjs.txt`) and the self-hosted fonts (SIL Open Font License, `fonts/LICENSE-*.txt`). `data/nhanes_sample.json` is a sample of age, sex, height and weight from the CDC's NHANES 2021–2023 public-use files, which are in the public domain.
+Third-party parts keep their own licenses: rough.js (MIT, `vendor/LICENSE-roughjs.txt`), the GoatCounter counter script (ISC, header of `vendor/goatcounter-count.js`) and the self-hosted fonts (SIL Open Font License, `fonts/LICENSE-*.txt`). `data/nhanes_sample.json` is a sample of age, sex, height and weight from the CDC's NHANES 2021–2023 public-use files, which are in the public domain.
 
 ## What this means in practice
 

@@ -39,7 +39,7 @@ Height-indexed risk and surgical thresholds (Desai 2026) and a cardiac MRI upper
 
 ## Not a medical device
 
-aoroot is an educational and reference tool for adults only. A z-score is one input to clinical judgment, not a diagnosis; check important results against the original publications. All calculation runs in the browser and nothing entered is stored or sent anywhere.
+aoroot is an educational and reference tool for adults only. A z-score is one input to clinical judgment, not a diagnosis; check important results against the original publications. All calculation runs in the browser and nothing entered is stored or sent anywhere; page views are counted with cookie-free [GoatCounter](https://www.goatcounter.com), which never sees the values (they sit after the `#`).
 
 ## Citing
 
